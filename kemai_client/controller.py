@@ -488,7 +488,8 @@ class AppController:
             next_minute = minutes
         else:
             next_minute = minutes - remainder + 15
-        # delta() gestisce correttamente il rollover di giorno (es. 23:55 → 00:00:
-        # 00 del giorno dopo), a differenza di replace() che restituirebbe 24:00:00.
-        rounded = begin + datetime.timedelta(minutes=next_minute - begin.minute)
+        if next_minute >= 60:
+            rounded = begin.replace(hour=begin.hour + 1, minute=0, second=0)
+        else:
+            rounded = begin.replace(minute=next_minute, second=0)
         return rounded <= now
