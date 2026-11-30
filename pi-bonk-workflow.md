@@ -9,7 +9,7 @@ Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30
 |---|---|---|---|
 | F0 | main session (pi-superpowers) | Qwen3.8-35B | delega al primo turno |
 | F1 | oracle | Qwen3.8-35B | piano con file:line, domande prima del piano |
-| F2 | worker | Qwen3.8-35B | unico scrittore, segue il piano |
+| F2 | worker | Tess-4.1-35B | titolare (testato come worker) |
 | F3 | reviewer | Tess-4.1-35B | testato, veloce e descrittivo (alternativa: Qwen3.8-35B) |
 | Scout | scout | granite-4.0-h-tiny | tool-calling OK, 2 s/call |
 | Delegate/Researcher/Evidence-auditor | - | GLM-4.7-Flash | - |
@@ -26,7 +26,7 @@ Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30
 
 ## Config attuale
 - defaultModel = Qwen3.8-35B (lemonade)
-- agentOverrides: worker/oracle=Qwen3.8; delegate/researcher/evidence-auditor=GLM; reviewer=Tess; scout assente -> defaultModel
+- agentOverrides: worker=Tess; oracle=Qwen3.8; delegate/researcher/evidence-auditor=GLM; reviewer=Tess; scout assente -> defaultModel
 - scout usa Granite quando disponibile (entry builtin)
 - Profili: `locale` e `esterno-oracle` (oracle = modello esterno importante)
 - Caricamento: `/subagents-load-profile <id>`
