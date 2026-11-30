@@ -45,7 +45,22 @@
 3. Aggiorna `pi-bonk-workflow.md` con la mappa ottimale.
 4. Promuovi a titolare solo dopo almeno 2 test positivi.
 
-## Note
-- Un solo modello alla volta in VRAM (swap 8-30 s).
-- Prompt di delega deve essere magro e imperativo.
-- Timeout worker: 60+ min per refactor multi-file.
+## Risultati test (2026-11-30)
+
+| Modello | Tool-calling | Review (tempo) | Review qualità | Planning (tempo) | Planning qualità | Velocità (t/s) |
+|---|---|---|---|---|---|---|
+| Qwen3.8 | sì | 27.9s | critico trovato, dettagliato | 26.8s | piano strutturato, grounded | 19-21 |
+| Tess-4.1 | sì | 16.5s | critico trovato, conciso | 21.1s | piano TS (allucinato stack) | 13-17 |
+| GLM-4.7 | sì | 73.1s | critico trovato, dettagliato | 96.1s | piano generico | 6-13 |
+| Granite | sì | non testato | - | non testato | - | 35 |
+
+## Raccomandazione finale (qualità)
+
+| Ruolo | Modello | Motivazione |
+|---|---|---|
+| main (F0) | Qwen3.8 | delega affidabile |
+| oracle (F1) | Qwen3.8 | planning migliore (inkling2 da testare) |
+| worker (F2) | Qwen3.8 | robustezza esecuzione |
+| reviewer (F3) | Tess-4.1 | veloce, descrittivo, indipendente |
+| scout | granite-4.0-h-tiny | tool-calling veloce |
+| delegate/researcher/evidence-auditor | GLM-4.7-Flash | tool-calling OK |
