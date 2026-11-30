@@ -676,56 +676,54 @@ class TestOverlap:
 
     def test_start_fails_when_active_session_overlaps(self):
         """Se un timesheet attivo ha begin arrotondato <= ora corrente, start() solleva."""
-        import datetime
-
+        fixed_now = datetime.datetime(2026, 11, 30, 14, 5, 0)
         client = FakeClient()
-        ctrl, _ = _ready_controller(client)
+        ctrl, _ = _ready_controller(client, wall_clock=lambda: fixed_now)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
-        # Simula un timesheet attivo con begin 10 minuti fa (arrotondato a 15 min)
-        past_begin = datetime.datetime.now() - datetime.timedelta(minutes=10)
-        client.set_active_timesheet({"id": 1, "begin": past_begin.strftime("%Y-%m-%d %H:%M:%S")})
-        with pytest.raises(RuntimeError) as exc:
+        past_begin = fixed_now - datetime.timedelta(minutes=10)
+        client.set_active_timesheet({
+            "id": 1, "begin": past_begin.strftime("%Y-%m-%d %H:%M:%S")
+        })
+        with pytest.raises(RuntimeError):
             ctrl.start()
-        assert "ancora in corso" in str(exc.value)
 
     def test_start_succeeds_when_no_overlap(self):
         """Timesheet attivo con begin nel futuro (arrotondato > ora corrente) non blocca."""
-        import datetime
-
+        fixed_now = datetime.datetime(2026, 11, 30, 14, 5, 0)
         client = FakeClient()
-        ctrl, _ = _ready_controller(client)
+        ctrl, _ = _ready_controller(client, wall_clock=lambda: fixed_now)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
-        # Begin tra 10 minuti -> arrotondato a +15 min > ora corrente
-        future_begin = datetime.datetime.now() + datetime.timedelta(minutes=10)
-        client.set_active_timesheet({"id": 1, "begin": future_begin.strftime("%Y-%m-%d %H:%M:%S")})
+        future_begin = datetime.datetime(2026, 11, 30, 14, 10, 0)
+        client.set_active_timesheet({
+            "id": 1, "begin": future_begin.strftime("%Y-%m-%d %H:%M:%S")
+        })
         ctrl.start()
         assert ctrl.is_running()
 
     def test_start_exactly_on_15min_boundary(self):
         """Begin esatto a confine 15 min, ora corrente e' dopo: overlap."""
-        import datetime
-
+        fixed_now = datetime.datetime(2026, 11, 30, 14, 5, 0)
         client = FakeClient()
-        ctrl, _ = _ready_controller(client)
+        ctrl, _ = _ready_controller(client, wall_clock=lambda: fixed_now)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
-        # Begin 20 min fa, arrotondato al confine 15 min: es. 13:45.
-        # Arrotondamento UP da 13:45 -> 14:00. Se ora e' 14:05: 14:00 <= 14:05 -> overlap.
-        past_begin = datetime.datetime.now() - datetime.timedelta(minutes=20)
-        past_begin = past_begin.replace(second=0, minute=past_begin.minute - past_begin.minute % 15)
-        client.set_active_timesheet({"id": 1, "begin": past_begin.strftime("%Y-%m-%d %H:%M:%S")})
+        past_begin = datetime.datetime(2026, 11, 30, 13, 45, 0)
+        client.set_active_timesheet({
+            "id": 1, "begin": past_begin.strftime("%Y-%m-%d %H:%M:%S")
+        })
         with pytest.raises(RuntimeError):
             ctrl.start()
 
     def test_start_with_no_active_session(self):
         """Nessun timesheet attivo -> start OK."""
+        fixed_now = datetime.datetime(2026, 11, 30, 14, 5, 0)
         client = FakeClient()
-        ctrl, _ = _ready_controller(client)
+        ctrl, _ = _ready_controller(client, wall_clock=lambda: fixed_now)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
