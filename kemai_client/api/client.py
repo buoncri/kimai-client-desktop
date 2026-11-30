@@ -22,9 +22,9 @@ from kemai_client.api.errors import (
     KimaiNetworkError,
     KimaiNotFoundError,
 )
-from kemai_client.models import Activity, Customer, Project
+from kemai_client.constants import DEFAULT_TIMEOUT
 
-DEFAULT_TIMEOUT = 10.0
+from kemai_client.models import Activity, Customer, Project
 
 
 class Response(Protocol):

@@ -17,10 +17,12 @@ from tkinter import ttk
 from kemai_client.i18n import t
 from kemai_client.ui.widgets import StopButton, format_duration
 
-# Dimensioni della finestra.
-_WIDTH = 282
-_HEIGHT = 312
-_START_TICK_DELAY_MS = 1000
+from kemai_client.constants import (
+    WINDOW_WIDTH as _WIDTH,
+    WINDOW_HEIGHT as _HEIGHT,
+    START_TICK_DELAY_MS as _START_TICK_DELAY_MS,
+)
+
 
 
 def _select_by_id(combo, items, wanted_id) -> None:

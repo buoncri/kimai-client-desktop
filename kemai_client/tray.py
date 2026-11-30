@@ -27,8 +27,7 @@ from PIL import Image, ImageDraw
 from kemai_client.exit_handler import exit_sequence
 from kemai_client.i18n import t
 
-# Dimensione icona del vassoio (quadrato).
-ICON_SIZE = 64
+from kemai_client.constants import ICON_SIZE
 
 
 def toggle_label(is_running: bool) -> str:
