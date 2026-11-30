@@ -471,21 +471,22 @@ class AppController:
         self._last_error_msg = log_exception(self._logger, exc, context)
         self.notify()
 
-    def _overlaps_15min(self, begin: datetime.datetime) -> bool:
+    def _overlaps_15min(
+        self, begin: datetime.datetime, now: datetime.datetime | None = None
+    ) -> bool:
         """Verifica se un timesheet attivo si sovrappone al prossimo blocco di 15 min.
 
         Kimai arrotonda il begin per eccesso alle 15 min. Se l'arrotondamento
         e' <= ora corrente, il nuovo timesheet si sovrapporrebbe.
         """
-        now = datetime.datetime.now()
+        if now is None:
+            now = self._wall_clock()
         minutes = begin.minute
         remainder = minutes % 15
         if remainder == 0:
             next_minute = minutes
         else:
             next_minute = minutes - remainder + 15
-        if next_minute >= 60:
-            rounded = begin.replace(hour=begin.hour + 1, minute=0, second=0)
-        else:
-            rounded = begin.replace(minute=next_minute, second=0)
+        # timedelta gestisce il roll-over di ora e di giorno.
+        rounded = begin + datetime.timedelta(minutes=next_minute - minutes)
         return rounded <= now
