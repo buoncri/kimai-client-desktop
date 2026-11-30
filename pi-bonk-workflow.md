@@ -10,7 +10,7 @@ Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30
 | F0 | main session (pi-superpowers) | Qwen3.8-35B | delega al primo turno |
 | F1 | oracle | Qwen3.8-35B | piano con file:line, domande prima del piano |
 | F2 | worker | Qwen3.8-35B | unico scrittore, segue il piano |
-| F3 | reviewer | MiMo-9B (alt: Qwen3.8) | testato 30/11, 23.1 s multi-turno |
+| F3 | reviewer | Tess-4.1-35B | testato, veloce e descrittivo (alternativa: Qwen3.8-35B) |
 | Scout | scout | granite-4.0-h-tiny | tool-calling OK, 2 s/call |
 | Delegate/Researcher/Evidence-auditor | - | GLM-4.7-Flash | - |
 
@@ -21,12 +21,12 @@ Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30
 | Flint-39.8B | tutti i quant rimossi (Q2/Q3/IQ4), entry recipe_options rimosse |
 | SmolLM3-3B | no tool-calling affidabile (descrive invece di chiamare tool) |
 | Qwen3.5-4B | tool-calling OK ma piu' lento di Granite; rimosso dal disco |
-| FrogNano-4B | rimosso completamente; era reviewer di routine, ora MiMo-9B |
-| gpt-oss-20b | non necessario, Granite copre lo scout |
+| FrogNano-4B | rimosso completamente; era reviewer di routine, ora Tess-4.1-35B |
+| MiMo-9B | ritirato (lento, ~5 t/s); sostituito da Tess-4.1-35B |
 
 ## Config attuale
 - defaultModel = Qwen3.8-35B (lemonade)
-- agentOverrides: worker/oracle=Qwen3.8; delegate/researcher/evidence-auditor=GLM; scout/reviewer assenti -> defaultModel
+- agentOverrides: worker/oracle=Qwen3.8; delegate/researcher/evidence-auditor=GLM; reviewer=Tess; scout assente -> defaultModel
 - scout usa Granite quando disponibile (entry builtin)
 - Profili: `locale` e `esterno-oracle` (oracle = modello esterno importante)
 - Caricamento: `/subagents-load-profile <id>`
