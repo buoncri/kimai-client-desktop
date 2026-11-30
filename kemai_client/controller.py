@@ -103,7 +103,7 @@ class AppController:
         try:
             data = self._client.get_active_timesheet()
         except KimaiError as exc:
-            log_exception(self._logger, exc, "check_active_session")
+            self._handle_kimai_error(exc, "check_active_session")
             return False
 
         if data is None:
@@ -272,8 +272,13 @@ class AppController:
         version = self._client.get_version()
         return version
 
-    def _connect(self, client: KimaiClient) -> None:
-        """Versione test: inietta un client finto direttamente."""
+    def set_client(self, client: KimaiClient) -> None:
+        """Inietta un client già configurato.
+
+        A differenza di `connect()`, non chiama l'API: assume che il client
+        sia già pronto. In produzione è usato da `apply_config()`; nei test
+        permette di iniettare un FakeClient senza toccare la rete.
+        """
         self._client = client
 
     # --- Caricamento dati ---
@@ -289,17 +294,6 @@ class AppController:
             self.notify()
         except KimaiError as exc:
             self._handle_kimai_error(exc, "load_customers")
-            self._customers = []
-            self._truncated = False
-        return self._customers
-
-    def _load_customers(self) -> List[Customer]:
-        """Versione test: caricamento senza logger (evita setup_logging)."""
-        try:
-            self._customers = self._client.list_customers()
-            self._truncated = self._client.last_list_truncated
-            self.notify()
-        except KimaiError:
             self._customers = []
             self._truncated = False
         return self._customers
@@ -323,7 +317,7 @@ class AppController:
             self._projects = self._client.list_projects(customer_id)
             self._truncated = self._client.last_list_truncated
         except KimaiError as exc:
-            log_exception(self._logger, exc, "select_customer")
+            self._handle_kimai_error(exc, "select_customer")
 
         self._last_error_msg = ""
         self.notify()
@@ -344,7 +338,7 @@ class AppController:
             self._activities = self._client.list_activities(project_id)
             self._truncated = self._client.last_list_truncated
         except KimaiError as exc:
-            log_exception(self._logger, exc, "select_project")
+            self._handle_kimai_error(exc, "select_project")
 
         if not self._activities:
             self._last_error_msg = t("err_project_no_activities")
