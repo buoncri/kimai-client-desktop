@@ -96,21 +96,29 @@ class FakeClient:
         self._active_timesheet = data
 
 
+def _ready_controller(client=None, **kwargs):
+    """Costruisce un AppController con client iniettato e clienti caricati.
+
+    Riduce la ripetizione delle 4 righe di setup presenti in molti test.
+    Non usare per i test che verificano il flusso di connessione/config.
+    """
+    if client is None:
+        client = FakeClient()
+    ctrl = AppController(lambda h, u, t: client, **kwargs)
+    ctrl.set_client(client)
+    ctrl.load_customers()
+    return ctrl, client
+
+
 class TestSelectCascade:
     def test_select_customer_returns_projects(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         result = ctrl.select_customer(1)
         assert result == [Project(10, "Sito web", 1), Project(11, "App mobile", 1)]
         assert ctrl.customer_id == 1
 
     def test_select_customer_clears_children(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -122,10 +130,7 @@ class TestSelectCascade:
 
 class TestSelectProject:
     def test_select_project_returns_activities(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         result = ctrl.select_project(10)
         assert result == [
@@ -137,10 +142,7 @@ class TestSelectProject:
 
 class TestCanStart:
     def test_can_start_requires_all_three(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         assert ctrl.can_start() is False  # manca activity
@@ -156,8 +158,8 @@ class TestStartStop:
             lambda h, u, t: client,
             clock=lambda: 100.0,
         )
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl.set_client(client)
+        ctrl.load_customers()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -167,10 +169,7 @@ class TestStartStop:
         assert len(notified) >= 1
 
     def test_start_twice_raises(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -179,10 +178,7 @@ class TestStartStop:
             ctrl.start()
 
     def test_stop_clears_state(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -198,8 +194,8 @@ class TestStartStop:
             lambda h, u, t: client,
             clock=clock,
         )
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl.set_client(client)
+        ctrl.load_customers()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -211,10 +207,7 @@ class TestStartStop:
         assert elapsed == 6
 
     def test_toggle_dispatches(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -251,8 +244,8 @@ class TestStopResetsTheClock:
             return float(state[0])
 
         ctrl = AppController(lambda h, u, t: client, clock=fake_clock)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl.set_client(client)
+        ctrl.load_customers()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -339,8 +332,8 @@ class TestNetworkLoss:
             return float(state[0])
 
         ctrl = AppController(lambda h, u, t: client, clock=fake_clock)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl.set_client(client)
+        ctrl.load_customers()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -354,10 +347,7 @@ class TestNetworkLoss:
 
 class TestProjectWithoutActivities:
     def test_project_without_activities_disables_start(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(11)  # 11 ha zero activities (FakeClient restituisce [])
         assert ctrl.can_start() is False
@@ -366,16 +356,8 @@ class TestProjectWithoutActivities:
 
 class TestAuthErrorItalian:
     def test_auth_error_is_italian_and_tokenless(self):
-        client = FakeClient()
-
-        def failing_start(*args, **kwargs):
-            raise KimaiAuthError("Token scaduto, rigenerare")
-
-        client.start_timesheet = failing_start
-
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
+        client.start_timesheet = lambda *args, **kwargs: (_ for _ in ()).throw(KimaiAuthError("Token scaduto, rigenerare"))
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -391,9 +373,7 @@ class TestCreateProject:
         client = FakeClient()
         # Dopo create_project("Nuovo", 1), list_projects(1) deve
         # includere "Nuovo".
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.select_customer(1)
         ctrl.create_project("Nuovo", 1)
         # Il nuovo progetto e' nell'elenco.
@@ -404,9 +384,7 @@ class TestTruncated:
     def test_truncated_flag_is_exposed(self):
         client = FakeClient()
         client.last_list_truncated = True
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         assert ctrl.truncated is True
 
 
@@ -422,9 +400,7 @@ class TestErrorsGoThroughLog:
 
         client.start_timesheet = failing_start
 
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -515,9 +491,7 @@ class TestCheckActiveSession:
             "project": 10,
             "activity": 100,
         })
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         result = ctrl.check_active_session()
         assert result is True
         assert ctrl.is_running()
@@ -536,9 +510,7 @@ class TestCheckActiveSession:
             "project": 10,
             "activity": 100,
         })
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.check_active_session()
         elapsed = ctrl.elapsed_seconds()
         # 2 ore = 7200 secondi, con margine per l'esecuzione del test
@@ -553,9 +525,7 @@ class TestCheckActiveSession:
             "project": 10,
             "activity": 100,
         })
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.check_active_session()
         assert ctrl.customer_id == 1
         assert ctrl.project_id == 10
@@ -565,8 +535,7 @@ class TestCheckActiveSession:
         """Se non c'e' nessun timesheet attivo, check_active_session e' un no-op."""
         client = FakeClient()
         client.set_active_timesheet(None)
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
+        ctrl, _ = _ready_controller(client)
         result = ctrl.check_active_session()
         assert result is False
         assert not ctrl.is_running()
@@ -578,8 +547,7 @@ class TestCheckActiveSession:
         client.get_active_timesheet = MagicMock(
             side_effect=KimaiError("server error")
         )
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
+        ctrl, _ = _ready_controller(client)
         result = ctrl.check_active_session()
         assert result is False
         assert not ctrl.is_running()
@@ -593,9 +561,7 @@ class TestCheckActiveSession:
             "project": 11,
             "activity": 100,
         })
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl._activity_id = 999  # valore da una sessione precedente
         ctrl.check_active_session()
         # Progetto 11 non ha attivita' nel FakeClient, quindi deve essere None
@@ -610,10 +576,7 @@ class TestStartWallClock:
         # Il begin inviato all'API e' l'orologio da parete (datetime),
         # non il monotonic del cronometro; e la label "Avviato il" usa
         # lo stesso riferimento, altrimenti mostrebbe date del 1970.
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -631,10 +594,7 @@ class TestStartWallClock:
 class TestToggleThreeWays:
     def test_toggle_with_incomplete_cascade_does_nothing(self):
         """Toggle con cascata incompleta non deve fare NESSUNA richiesta."""
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         # manca progetto e attivita': cascata incompleta
         ctrl.toggle()
@@ -645,10 +605,7 @@ class TestToggleThreeWays:
 
     def test_toggle_starts_when_ready(self):
         """Toggle avvia quando la cascata e' completa."""
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -659,10 +616,7 @@ class TestToggleThreeWays:
 
     def test_toggle_stops_when_running(self):
         """Toggle ferma quando un'attivita' e' gia' in corso."""
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -677,10 +631,7 @@ class TestDescription:
     """Test del campo descrizione."""
 
     def test_start_sends_description(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -690,10 +641,7 @@ class TestDescription:
         assert kwargs["description"] == "Lavoro di analisi"
 
     def test_start_omits_empty_description(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -703,10 +651,7 @@ class TestDescription:
         assert kwargs["description"] == ""
 
     def test_stop_clears_description(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -716,10 +661,7 @@ class TestDescription:
         assert ctrl._description == ""
 
     def test_toggle_passes_description(self):
-        client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, client = _ready_controller()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -737,9 +679,7 @@ class TestOverlap:
         import datetime
 
         client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -755,9 +695,7 @@ class TestOverlap:
         import datetime
 
         client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -772,9 +710,7 @@ class TestOverlap:
         import datetime
 
         client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -789,9 +725,7 @@ class TestOverlap:
     def test_start_with_no_active_session(self):
         """Nessun timesheet attivo -> start OK."""
         client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -811,8 +745,8 @@ class TestStopWhileCascadeChanges:
     def _running(self):
         client = FakeClient()
         ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl.set_client(client)
+        ctrl.load_customers()
         ctrl.select_customer(1)
         ctrl.select_project(10)
         ctrl.select_activity(100)
@@ -853,9 +787,7 @@ class TestStopWhileCascadeChanges:
 class TestErrorLogging:
     def test_select_customer_logs_on_error(self, caplog):
         client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         client.list_projects = MagicMock(side_effect=KimaiError("boom"))
         ctrl.select_customer(1)
         records = [r for r in caplog.records if "select_customer" in r.message]
@@ -863,9 +795,7 @@ class TestErrorLogging:
 
     def test_select_project_logs_on_error(self, caplog):
         client = FakeClient()
-        ctrl = AppController(lambda h, u, t: client)
-        ctrl._connect(client)
-        ctrl._load_customers()
+        ctrl, _ = _ready_controller(client)
         ctrl.select_customer(1)
         client.list_activities = MagicMock(side_effect=KimaiError("boom"))
         ctrl.select_project(10)
