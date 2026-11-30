@@ -44,12 +44,14 @@ class AppController:
         client_factory: Callable[[str, str, str], KimaiClient] | None = None,
         config: Config | None = None,
         clock: Callable[[], float] = time.monotonic,
+        wall_clock: Callable[[], datetime.datetime] = datetime.datetime.now,
     ) -> None:
         self._client_factory = client_factory or (
             lambda host, username, token: KimaiClient(host, username, token)
         )
         self._config: Config = config or Config()
         self._clock = clock
+        self._wall_clock = wall_clock
 
         # Il client esiste dal primo istante, costruito dalla config:
         # all'avvio configurato la finestra principale carica i dati
@@ -129,7 +131,7 @@ class AppController:
         self._started_wall = begin
         # Calcola _started_at in modo che elapsed_seconds() restituisca
         # il tempo trascorso dal begin del server, non da ora.
-        now_wall = datetime.datetime.now()
+        now_wall = self._wall_clock()
         elapsed_since_begin = (now_wall - begin).total_seconds()
         self._started_at = self._clock() - elapsed_since_begin
         self._last_error_msg = ""
@@ -384,7 +386,7 @@ class AppController:
             if self._overlaps_15min(begin):
                 raise RuntimeError(t("err_overlap"))
 
-        begin = datetime.datetime.now()
+        begin = self._wall_clock()
         try:
             self._timesheet_id = self._client.start_timesheet(
                 self._project_id, self._activity_id, begin=begin, description=description
