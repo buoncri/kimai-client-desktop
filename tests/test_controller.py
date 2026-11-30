@@ -686,7 +686,7 @@ class TestOverlap:
         client.set_active_timesheet({
             "id": 1, "begin": past_begin.strftime("%Y-%m-%d %H:%M:%S")
         })
-        with pytest.raises(RuntimeError):
+        with pytest.raises(RuntimeError, match=t("err_overlap")):
             ctrl.start()
 
     def test_start_succeeds_when_no_overlap(self):
@@ -730,6 +730,23 @@ class TestOverlap:
         client.set_active_timesheet(None)
         ctrl.start()
         assert ctrl.is_running()
+
+
+def test_overlaps_nonzero_seconds():
+    """Begin con secondi non nulli: l'arrotondamento azzera i secondi (regressione)."""
+    import datetime
+
+    fixed_now = datetime.datetime(2026, 11, 30, 14, 0, 0)
+    client = FakeClient()
+    ctrl, _ = _ready_controller(client, wall_clock=lambda: fixed_now)
+    ctrl.select_customer(1)
+    ctrl.select_project(10)
+    ctrl.select_activity(100)
+    # Begin a 13:59:30 -> arrotondato a 14:00:00 <= now (14:00:00) -> overlap.
+    begin = datetime.datetime(2026, 11, 30, 13, 59, 30)
+    client.set_active_timesheet({"id": 1, "begin": begin.strftime("%Y-%m-%d %H:%M:%S")})
+    with pytest.raises(RuntimeError, match=t("err_overlap")):
+        ctrl.start()
 
 
 class TestStopWhileCascadeChanges:

@@ -37,6 +37,8 @@ class AppController:
         config: configurazione persistente. Se None si parte da zero.
         clock: funzione che restituisce il tempo corrente.
             Default `time.monotonic`. Iniettata per test deterministici.
+        wall_clock: funzione che restituisce l'orario da parete corrente.
+            Default `datetime.datetime.now`. Iniettata per test deterministici.
     """
 
     def __init__(
@@ -481,12 +483,15 @@ class AppController:
         """
         if now is None:
             now = self._wall_clock()
-        minutes = begin.minute
+        # Arrotonda il begin per eccesso al prossimo blocco di 15 min.
+        # Si azzera secondi/microsecondi per non falsare il confronto.
+        base = begin.replace(second=0, microsecond=0)
+        minutes = base.minute
         remainder = minutes % 15
         if remainder == 0:
             next_minute = minutes
         else:
             next_minute = minutes - remainder + 15
         # timedelta gestisce il roll-over di ora e di giorno.
-        rounded = begin + datetime.timedelta(minutes=next_minute - minutes)
+        rounded = base + datetime.timedelta(minutes=next_minute - base.minute)
         return rounded <= now
