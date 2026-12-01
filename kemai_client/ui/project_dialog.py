@@ -38,7 +38,7 @@ class ProjectDialog:
         self._controller = controller
         self._preselected_customer = preselected_customer
         self._result: Project | None = None
-        self._name_empty = False
+        self._is_name_empty = False
 
         # --- Finestra ---
         self._window = tk.Toplevel(parent)
@@ -97,11 +97,11 @@ class ProjectDialog:
         name = self._entry_name.get().strip()
 
         if not name:
-            self._name_empty = True
+            self._is_name_empty = True
             self._lbl_error.configure(text=t("err_name_empty"))
             return
 
-        self._name_empty = False
+        self._is_name_empty = False
         self._lbl_error.configure(text="")
 
         customer_idx = self._combo_customer.current()
