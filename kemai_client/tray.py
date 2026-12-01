@@ -1,6 +1,6 @@
 r"""Sistema tray / vassoio di sistema.
 
-Funzione pura `close_behaviour`: distingue l'uscita pulita ("withdraw")
+Funzione pura `close_behavior`: distingue l'uscita pulita ("withdraw")
 dal processo zombie ("destroy non terminato"). Testabile senza Tkinter.
 
 `TrayIcon.start()` avvia pystray su un **thread daemon** con
@@ -30,7 +30,7 @@ from kemai_client.i18n import t
 from kemai_client.constants import ICON_SIZE
 
 
-def toggle_label(is_running: bool) -> str:
+def toggle_menu_label(is_running: bool) -> str:
     """Etichetta della voce Avvia/Ferma del vassoio.
 
     Funzione pura: la sua uscita dipende solo dallo stato, quindi e'
@@ -46,7 +46,7 @@ def toggle_label(is_running: bool) -> str:
     return t("btn_stop") if is_running else t("btn_start")
 
 
-def close_behaviour(close_to_tray: bool) -> str:
+def close_behavior(close_to_tray: bool) -> str:
     """Determina il comportamento di chiusura.
 
     Funzione pura: la correttezza della sua uscita distingue un'uscita
@@ -183,6 +183,6 @@ def build_menu(controller, root: tk.Tk, on_quit) -> pystray.Menu:
 
     return pystray.Menu(
         pystray.MenuItem(t("tray_show"), show_window, default=True),
-        pystray.MenuItem(lambda item: toggle_label(controller.is_running()), toggle_activity),
+        pystray.MenuItem(lambda item: toggle_menu_label(controller.is_running()), toggle_activity),
         pystray.MenuItem(t("tray_quit"), quit_app),
     )
