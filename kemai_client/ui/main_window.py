@@ -25,7 +25,7 @@ from kemai_client.constants import (
 
 
 
-def _select_by_id(combo, items, wanted_id) -> None:
+def _select_item_by_id(combo, items, wanted_id) -> None:
     """Seleziona in combo l'indice dell'item con id == wanted_id."""
     for i, item in enumerate(items):
         if item.id == wanted_id:
@@ -235,11 +235,11 @@ class MainWindow:
         ]
 
         # Mantieni la selezione attuale se ancora valida.
-        _select_by_id(self._combo_customer, self._controller.customers, self._controller.customer_id)
+        _select_item_by_id(self._combo_customer, self._controller.customers, self._controller.customer_id)
 
-        _select_by_id(self._combo_project, self._controller.projects, self._controller.project_id)
+        _select_item_by_id(self._combo_project, self._controller.projects, self._controller.project_id)
 
-        _select_by_id(self._combo_activity, self._controller.activities, self._controller.activity_id)
+        _select_item_by_id(self._combo_activity, self._controller.activities, self._controller.activity_id)
 
         # Se un elenco era troncato, mostra l'avviso.
         if self._controller.truncated:
