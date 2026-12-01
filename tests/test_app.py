@@ -12,7 +12,7 @@ nessuna finestra Tkinter viene creata.
 
 from unittest.mock import Mock
 
-from kemai_client.app import bootstrap_after_settings, make_close_handler
+from kemai_client.app import bootstrap_after_settings, create_close_handler
 
 
 class TestBootstrapAfterSettings:
@@ -35,7 +35,7 @@ class TestBootstrapAfterSettings:
         assert bootstrap_after_settings(True) != bootstrap_after_settings(False)
 
 
-class TestMakeCloseHandlerWithdraw:
+class TestCreateCloseHandlerWithdraw:
     """Ramo withdraw: l'utente ha "Chiudi nel vassoio" attivo.
 
     Nascondersi NON è uscire: nessuno stop, nessun destroy. Fermare
@@ -47,7 +47,7 @@ class TestMakeCloseHandlerWithdraw:
         controller.is_running.return_value = True
         root = Mock()
         tray = Mock()
-        return controller, root, tray, make_close_handler(
+        return controller, root, tray, create_close_handler(
             controller, root, tray, True
         )
 
@@ -81,7 +81,7 @@ class TestMakeCloseHandlerWithdraw:
         tray.stop.assert_not_called()
 
 
-class TestMakeCloseHandlerDestroy:
+class TestCreateCloseHandlerDestroy:
     """Ramo destroy: l'utente ha "Chiudi nel vassoio" disattivato."""
 
     def _handler(self, is_running=True):
@@ -89,7 +89,7 @@ class TestMakeCloseHandlerDestroy:
         controller.is_running.return_value = is_running
         root = Mock()
         tray = Mock()
-        return controller, root, tray, make_close_handler(
+        return controller, root, tray, create_close_handler(
             controller, root, tray, False
         )
 
@@ -131,7 +131,7 @@ class TestMakeCloseHandlerDestroy:
         tray = Mock()
         tray.stop.side_effect = lambda: order.append("tray")
 
-        make_close_handler(controller, root, tray, False)()
+        create_close_handler(controller, root, tray, False)()
 
         assert order == ["stop", "tray", "quit", "destroy"], (
             f"Ordine sbagliato: {order}"

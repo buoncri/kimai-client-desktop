@@ -14,16 +14,16 @@ from unittest.mock import Mock, patch
 import pytest
 
 
-class TestCloseBehaviour:
-    def test_close_behaviour_withdraw(self):
-        from kemai_client.tray import close_behaviour
+class TestCloseBehavior:
+    def test_close_behavior_withdraw(self):
+        from kemai_client.tray import close_behavior
 
-        assert close_behaviour(True) == "withdraw"
+        assert close_behavior(True) == "withdraw"
 
-    def test_close_behaviour_destroy(self):
-        from kemai_client.tray import close_behaviour
+    def test_close_behavior_destroy(self):
+        from kemai_client.tray import close_behavior
 
-        assert close_behaviour(False) == "destroy"
+        assert close_behavior(False) == "destroy"
 
 
 class TestBuildIcon:
@@ -91,7 +91,7 @@ class TestTrayIconStructure:
         assert hasattr(TrayIcon, "stop")
 
 
-class TestTrayToggleLabel:
+class TestTrayToggleMenuLabel:
     """Verifica che il menu del vassoio dica Ferma quando un'attivita' e' in corso."""
 
     def _menu(self, is_running):
@@ -102,7 +102,7 @@ class TestTrayToggleLabel:
         ctrl.toggle = Mock()
         return ctrl, build_menu(ctrl, Mock(), Mock())
 
-    def test_toggle_label_follows_state_while_running(self):
+    def test_toggle_menu_label_follows_state_while_running(self):
         """Il testo e' ricalcolato a ogni accesso: dice 'Ferma'.
 
         pystray conserva la callable in ``_text`` e la rivaluta nella
@@ -116,14 +116,14 @@ class TestTrayToggleLabel:
 
         assert menu.items[1].text == t("btn_stop")
 
-    def test_toggle_label_follows_state_when_idle(self):
+    def test_toggle_menu_label_follows_state_when_idle(self):
         from kemai_client.i18n import t
 
         _, menu = self._menu(is_running=False)
 
         assert menu.items[1].text == t("btn_start")
 
-    def test_toggle_label_changes_with_state(self):
+    def test_toggle_menu_label_changes_with_state(self):
         """Stesso menu, stato che cambia: l'etichetta deve cambiare."""
         from kemai_client.tray import build_menu
 
@@ -179,15 +179,15 @@ class TestMenuItemsInvokeCallbacks:
         on_quit.assert_called_once()
 
 
-class TestToggleLabel:
+class TestToggleMenuLabel:
     """toggle_label e' una funzione pura: restituisce la stringa corretta."""
 
-    def test_toggle_label_is_start_when_idle(self):
-        from kemai_client.tray import toggle_label
+    def test_toggle_menu_label_is_start_when_idle(self):
+        from kemai_client.tray import toggle_menu_label
         from kemai_client.i18n import t
-        assert toggle_label(False) == t("btn_start")
+        assert toggle_menu_label(False) == t("btn_start")
 
-    def test_toggle_label_is_stop_when_running(self):
-        from kemai_client.tray import toggle_label
+    def test_toggle_menu_label_is_stop_when_running(self):
+        from kemai_client.tray import toggle_menu_label
         from kemai_client.i18n import t
-        assert toggle_label(True) == t("btn_stop")
+        assert toggle_menu_label(True) == t("btn_stop")

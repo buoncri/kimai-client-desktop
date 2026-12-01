@@ -114,12 +114,12 @@ def test_the_real_config_file_is_never_written(tk_root, isolated_appdata):
     viene scritto non e' quello dell'utente. Questo e' successo: un test
     aveva sostituito un token valido con `test-token-not-real`.
     """
-    from kemai_client.config import default_path
+    from kemai_client.config import get_default_path
 
     win = SettingsWindow(tk_root, _controller())
     win.save()
 
-    written = default_path()
+    written = get_default_path()
     assert str(written).startswith(str(isolated_appdata)), (
         f"la config e' stata scritta fuori dalla sandbox: {written}"
     )

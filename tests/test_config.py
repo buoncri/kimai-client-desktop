@@ -13,7 +13,7 @@ import pytest
 
 from kemai_client.config import (
     Config,
-    default_path,
+    get_default_path,
     is_configured,
     load,
     save,
@@ -24,7 +24,7 @@ class TestDefaultPath:
     def test_default_path_under_appdata(self):
         # Il file di configurazione sta fuori dall'albero del repository.
         # Verifica che il percorso finale sia esattamente quello previsto.
-        path = default_path()
+        path = get_default_path()
         parts = path.parts
         assert "KimaiClient" in parts
         assert parts[-1] == "config.json"
@@ -153,8 +153,8 @@ class TestDefaultPathWithoutAppdata:
   
     def test_default_path_without_appdata(self, monkeypatch):  
         monkeypatch.delenv("APPDATA", raising=False)  
-        from kemai_client.config import default_path  
-        p = default_path()  
+        from kemai_client.config import get_default_path
+        p = get_default_path()
         assert p.name == "config.json"  
         assert p.parent.name == "KimaiClient"
 
