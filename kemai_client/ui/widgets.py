@@ -103,9 +103,9 @@ class StopButton(tk.Canvas):
         # il posto dove l'utente preme. Legando il widget intero il
         # pulsante resta cliccabile ovunque, e non si rompe di nuovo se un
         # giorno si aggiunge un'altra etichetta.
-        self.bind("<Button-1>", self._on_press)
+        self.bind("<Button-1>", self._handle_click)
 
-    def _on_press(self, event: tk.Event) -> None:
+    def _handle_click(self, event: tk.Event) -> None:
         self._on_click()
 
     def set_label(self, text: str) -> None:
