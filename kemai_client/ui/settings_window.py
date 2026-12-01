@@ -110,7 +110,7 @@ class SettingsWindow:
         # Spunta = non verificare il certificato (server interno con
         # certificato non fidato). La variabile e' "ignora": il valore
         # in config e' il negato (verify_tls).
-        self._chk_tls_ignore = tk.BooleanVar(
+        self._chk_ignore_tls = tk.BooleanVar(
             value=not controller.config.verify_tls
         )
         chk_tls_frame = ttk.Frame(self._window, padding=(10, 5))
@@ -118,7 +118,7 @@ class SettingsWindow:
         ttk.Checkbutton(
             chk_tls_frame,
             text=t("chk_verify_tls"),
-            variable=self._chk_tls_ignore,
+            variable=self._chk_ignore_tls,
         ).pack()
 
         # --- Etichetta di stato ---
@@ -157,7 +157,7 @@ class SettingsWindow:
                 host,
                 username,
                 token,
-                verify_tls=not self._chk_tls_ignore.get(),
+                verify_tls=not self._chk_ignore_tls.get(),
             )
             self._lbl_status.configure(
                 text=t("status_connected", version=version),
@@ -181,7 +181,7 @@ class SettingsWindow:
             username=username,
             token=token,
             close_to_tray=close_to_tray,
-            verify_tls=not self._chk_tls_ignore.get(),
+            verify_tls=not self._chk_ignore_tls.get(),
         ))
 
         # Salva su disco (atomico, crea directory se serve).
