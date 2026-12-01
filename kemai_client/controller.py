@@ -24,6 +24,15 @@ from kemai_client.models import Activity, Customer, Project
 
 
 
+def round_up_to_15min(begin: datetime.datetime) -> datetime.datetime:
+    """Arrotonda `begin` per eccesso al prossimo blocco di 15 minuti."""
+    base = begin.replace(second=0, microsecond=0)
+    minutes = base.minute
+    remainder = minutes % 15
+    next_minute = minutes if remainder == 0 else minutes - remainder + 15
+    return base + datetime.timedelta(minutes=next_minute - base.minute)
+
+
 class AppController:
     """Controlla lo stato dell'app e coordina le finestre.
 
@@ -483,15 +492,5 @@ class AppController:
         """
         if now is None:
             now = self._wall_clock()
-        # Arrotonda il begin per eccesso al prossimo blocco di 15 min.
-        # Si azzera secondi/microsecondi per non falsare il confronto.
-        base = begin.replace(second=0, microsecond=0)
-        minutes = base.minute
-        remainder = minutes % 15
-        if remainder == 0:
-            next_minute = minutes
-        else:
-            next_minute = minutes - remainder + 15
-        # timedelta gestisce il roll-over di ora e di giorno.
-        rounded = base + datetime.timedelta(minutes=next_minute - base.minute)
+        rounded = round_up_to_15min(begin)
         return rounded <= now
