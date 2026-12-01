@@ -816,3 +816,43 @@ class TestErrorLogging:
         ctrl.select_project(10)
         records = [r for r in caplog.records if "select_project" in r.message]
         assert len(records) >= 1
+
+
+# --- round_up_to_15min: arrotondamento per eccesso a blocchi di 15 min ---
+
+from kemai_client.controller import round_up_to_15min
+
+
+class TestRoundUpTo15min:
+    """Test della funzione pura round_up_to_15min (RF-06)."""
+
+    def test_rounds_up_correctly(self):
+        """Arrotonda per eccesso al prossimo blocco di 15 minuti.
+
+        Casi di test (tutti in un unico metodo per verificare
+        la logica di arrotondamento in un colpo solo):
+        - 13:59:30 → 14:00:00  (arrotonda per eccesso)
+        - 14:00:00 → 14:00:00  (già a confine 15 min)
+        - 14:14 → 14:15        (arrotonda per eccesso)
+        - 23:55 → 00:00        (roll-over al giorno dopo)
+        - 00:00 → 00:00        (già a confine)
+        """
+        assert round_up_to_15min(
+            datetime.datetime(2026, 11, 30, 13, 59, 30)
+        ) == datetime.datetime(2026, 11, 30, 14, 0, 0)
+
+        assert round_up_to_15min(
+            datetime.datetime(2026, 11, 30, 14, 0, 0)
+        ) == datetime.datetime(2026, 11, 30, 14, 0, 0)
+
+        assert round_up_to_15min(
+            datetime.datetime(2026, 11, 30, 14, 14, 0)
+        ) == datetime.datetime(2026, 11, 30, 14, 15, 0)
+
+        assert round_up_to_15min(
+            datetime.datetime(2026, 11, 30, 23, 55, 0)
+        ) == datetime.datetime(2026, 12, 1, 0, 0, 0)
+
+        assert round_up_to_15min(
+            datetime.datetime(2026, 11, 30, 0, 0, 0)
+        ) == datetime.datetime(2026, 11, 30, 0, 0, 0)
