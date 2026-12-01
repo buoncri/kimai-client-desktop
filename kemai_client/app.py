@@ -16,7 +16,7 @@ from kemai_client.controller import AppController
 from kemai_client.exit_handler import exit_sequence
 from kemai_client.i18n import t
 from kemai_client.logging_setup import setup_logging
-from kemai_client.tray import TrayIcon, close_behaviour
+from kemai_client.tray import TrayIcon, close_behavior
 from kemai_client.ui.main_window import MainWindow
 from kemai_client.ui.settings_window import SettingsWindow
 
@@ -42,7 +42,7 @@ def bootstrap_after_settings(saved: bool) -> str:
     return "open" if saved else "quit"
 
 
-def make_close_handler(controller, root, tray, close_to_tray: bool):
+def create_close_handler(controller, root, tray, close_to_tray: bool):
     """Costruisce il gestore di WM_DELETE_WINDOW (la X della finestra).
 
     Vive a livello di modulo, e non dentro `main()`, perche' sia
@@ -58,7 +58,7 @@ def make_close_handler(controller, root, tray, close_to_tray: bool):
     Restituisce:
         Callable senza argomenti da passare a `root.protocol`.
     """
-    behavior = close_behaviour(close_to_tray)
+    behavior = close_behavior(close_to_tray)
 
     def on_close() -> None:
         if behavior == "withdraw":
@@ -140,7 +140,7 @@ def main() -> None:
 
     # WM_DELETE_WINDOW: decide tra nascondi (vassoio) o esci (destroy).
     root.protocol(
-        "WM_DELETE_WINDOW", make_close_handler(controller, root, tray, config.close_to_tray)
+        "WM_DELETE_WINDOW", create_close_handler(controller, root, tray, config.close_to_tray)
     )
 
     # Main loop.
