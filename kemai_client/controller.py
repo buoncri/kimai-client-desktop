@@ -114,19 +114,19 @@ class AppController:
             True se e' stata trovata e caricata una sessione attiva.
         """
         try:
-            data = self._client.get_active_timesheet()
+            payload = self._client.get_active_timesheet()
         except KimaiError as exc:
             self._handle_kimai_error(exc, "check_active_session")
             return False
 
-        if data is None:
+        if payload is None:
             return False
 
-        identifier = data.get("id", data.get("ID"))
+        identifier = payload.get("id", payload.get("ID"))
         if identifier is None:
             return False
 
-        begin_str = data.get("begin")
+        begin_str = payload.get("begin")
         if begin_str is None:
             return False
 
@@ -149,7 +149,7 @@ class AppController:
 
         # Allinea la cascata: trova il cliente del progetto e carica
         # progetti/attivita' perche' i dropdown mostrino la selezione giusta.
-        project_id = data.get("project")
+        project_id = payload.get("project")
         if project_id is not None:
             self._align_cascade_to_project(int(project_id))
 
@@ -391,9 +391,9 @@ class AppController:
         # Verifica sovrapposizione con il blocco di 15 minuti (RF-06):
         # se esiste un timesheet attivo il cui begin arrotondato a 15 min
         # e' <= ora corrente, l'utente deve prima fermare l'attivit\u00e0.
-        active = self._client.get_active_timesheet()
-        if active is not None:
-            begin = datetime.datetime.strptime(active["begin"], "%Y-%m-%d %H:%M:%S")
+        payload = self._client.get_active_timesheet()
+        if payload is not None:
+            begin = datetime.datetime.strptime(payload["begin"], "%Y-%m-%d %H:%M:%S")
             if self._overlaps_15min(begin):
                 raise RuntimeError(t("err_overlap"))
 
