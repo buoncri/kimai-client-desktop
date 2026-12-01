@@ -42,7 +42,7 @@ class Config:
     verify_tls: bool = True
 
 
-def default_path() -> Path:
+def get_default_path() -> Path:
     """Percorso standard della configurazione.
 
     Restituisce %APPDATA%\\KimaiClient\\config.json.
@@ -133,10 +133,10 @@ def load(path: Path | str | None = None) -> Config:
     della dataclass.
 
     Argomenti:
-        path: Percorso del file. Se None, usa default_path().
+        path: Percorso del file. Se None, usa get_default_path().
     """
     if path is None:
-        path = default_path()
+        path = get_default_path()
     else:
         path = Path(path)
 
@@ -169,10 +169,10 @@ def save(config: Config, path: Path | str | None = None) -> None:
 
     Argomenti:
         config: La configurazione da salvare.
-        path: Percorso del file. Se None, usa default_path().
+        path: Percorso del file. Se None, usa get_default_path().
     """
     if path is None:
-        path = default_path()
+        path = get_default_path()
     else:
         path = Path(path)
 
