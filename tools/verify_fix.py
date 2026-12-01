@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kemai_client.api import endpoints  # noqa: E402
 from kemai_client.api.client import KimaiClient  # noqa: E402
 from kemai_client.api.errors import KimaiError  # noqa: E402
-from kemai_client.config import default_path, is_configured, load  # noqa: E402
+from kemai_client.config import get_default_path, is_configured, load  # noqa: E402
 
 PASS = "  [ OK ]"
 FAIL = "  [KO  ]"
@@ -93,7 +93,7 @@ def verify(
     report = Report()
 
     report.section("1. Configurazione")
-    path = default_path()
+    path = get_default_path()
     if not is_configured(config):
         report.step(False, "configurazione completa", f"manca o incompleta: {path}")
         return report
