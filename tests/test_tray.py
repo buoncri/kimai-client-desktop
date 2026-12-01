@@ -107,7 +107,7 @@ class TestTrayToggleMenuLabel:
 
         pystray conserva la callable in ``_text`` e la rivaluta nella
         property ``text``: per questo l'etichetta segue lo stato invece
-        di essere fissata all'avvio. Testare solo ``toggle_label`` non
+        di essere fissata all'avvio. Testare solo ``toggle_menu_label`` non
         basta, serve verificare che ``build_menu`` la usi davvero.
         """
         from kemai_client.i18n import t
@@ -180,7 +180,7 @@ class TestMenuItemsInvokeCallbacks:
 
 
 class TestToggleMenuLabel:
-    """toggle_label e' una funzione pura: restituisce la stringa corretta."""
+    """toggle_menu_label e' una funzione pura: restituisce la stringa corretta."""
 
     def test_toggle_menu_label_is_start_when_idle(self):
         from kemai_client.tray import toggle_menu_label

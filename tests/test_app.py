@@ -1,6 +1,6 @@
 r"""Test della composizione dell'applicazione.
 
-`make_close_handler` è il gestore di WM_DELETE_WINDOW (la X della
+`create_close_handler` è il gestore di WM_DELETE_WINDOW (la X della
 finestra). È stato estratto da `main()` perché dentro `main()` non era
 raggiungibile da nessun test, ed è proprio lì che si era nascosto un
 NameError: `exit_sequence` veniva importata dentro una funzione diversa

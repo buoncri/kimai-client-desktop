@@ -1,7 +1,7 @@
 r"""Persistenza della configurazione su disco.
 
 Il file di configurazione vive in %APPDATA%\\KimaiClient\\config.json,
-fuori dall'albero del repository. A runtime si usa `default_path()`;
+fuori dall'albero del repository. A runtime si usa `get_default_path()`;
 nei test si passa sempre un percorso sotto `tmp_path`.
 
 La scrittura e' atomica: si scrive su un file .tmp nella stessa directory

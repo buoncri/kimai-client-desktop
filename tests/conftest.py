@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 def isolated_appdata():
     """Sposta %APPDATA% in una cartella temporanea per tutta la sessione.
 
-    `kemai_client.config.default_path()` costruisce il percorso della
+    `kemai_client.config.get_default_path()` costruisce il percorso della
     configurazione da %APPDATA%. Senza questo, un test che chiama
     `SettingsWindow.save()` finisce per scrivere la configurazione
     REALE dell'utente: e' successo, e ha sostituito un token valido con
