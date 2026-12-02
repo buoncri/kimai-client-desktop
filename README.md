@@ -150,6 +150,10 @@ simulazione.
 - I test usano **una sola root Tkinter per sessione** (`tests/conftest.py`): crearne e
   distruggerne diverse in sequenza fa fallire `tk.Tk()` in modo intermittente su Windows.
 
+## Per sviluppatori
+
+Guida di onboarding per chi entra nel progetto: [`docs/onboarding/README.md`](docs/onboarding/README.md).
+
 ## Licenza
 
 Fatene ciò che volete. **Nessuna garanzia di nessun tipo.** Non sono
