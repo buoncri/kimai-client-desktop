@@ -65,8 +65,9 @@ subagent({ "agent": "oracle", "task": "..." })
 - Regola: prima di agire, chiedere conferma all'utente
 
 ## Stato attuale
-- Baseline: 268 passed su branch `fix/naming-b`
-- Completati: duplicati/costanti, dead geometry, fix overlap 15min, estrazione `round_up_to_15min`, naming interni, naming UI, naming composizione, naming helper
-- Ruoli: oracle/worker Qwen3.8, reviewer Tess-4.1, scout Granite, delegate/researcher/auditor GLM-4.7-Flash
+- Baseline: 268 passed su branch `main`
+- Completati: duplicati/costanti, dead geometry, fix overlap 15min, estrazione `round_up_to_15min`, naming (interne/UI/composizione/helper), onboarding `docs/onboarding/` (README, architettura, convenzioni, glossario, first-task) + link in README
+- Ruoli: oracle/worker Qwen3.8, reviewer Tess-4.1 (richiede checklist chiusa e timeout 60+ min), scout Granite, delegate/researcher/auditor GLM-4.7-Flash
 - Ritirati: MiMo (lento), FrogNano (sperimentale), Tiel-Coder (ridondante vs Qwen)
 - "ia inkling" come config finale futura (non ancora disponibile per Lemonade)
+- Nota: i worker Pi possono fermarsi a un task se il reviewer entra in modalità "interview" senza accesso a git/test; per doc brevi conviene completare manualmente e validare con pytest + grep.
