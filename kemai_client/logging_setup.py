@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Union
 
 
-def default_log_path() -> Path:
+def get_default_log_path() -> Path:
     """Percorso standard del file di log.
 
     Restituisce %APPDATA%\\KimaiClient\\kimai.log.
@@ -44,13 +44,13 @@ def setup_logging(path: Union[Path, str, None] = None) -> logging.Logger:
     successiva (es. restart dell'app) duplicherebbe le righe.
 
     Argomenti:
-        path: Percorso del file. Se None, usa default_log_path().
+        path: Percorso del file. Se None, usa get_default_log_path().
 
     Restituisce:
         Il logger `kimai` con l'handler configurato.
     """
     if path is None:
-        path = default_log_path()
+        path = get_default_log_path()
     else:
         path = Path(path)
 

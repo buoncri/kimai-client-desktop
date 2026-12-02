@@ -117,7 +117,7 @@ class SettingsWindow:
         chk_tls_frame.grid(row=4, column=0, sticky="w")
         ttk.Checkbutton(
             chk_tls_frame,
-            text=t("chk_verify_tls"),
+            text=t("chk_ignore_tls"),
             variable=self._chk_ignore_tls,
         ).pack()
 

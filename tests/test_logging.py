@@ -14,7 +14,7 @@ import pytest
 
 from kemai_client.api.errors import KimaiAuthError
 from kemai_client.logging_setup import (
-    default_log_path,
+    get_default_log_path,
     log_exception,
     setup_logging,
 )
@@ -22,8 +22,8 @@ from kemai_client.logging_setup import (
 
 class TestDefaultLogPath:
     def test_log_path_is_under_appdata(self):
-        # default_log_path() termina con KimaiClient/kimai.log.
-        path = default_log_path()
+        # get_default_log_path() termina con KimaiClient/kimai.log.
+        path = get_default_log_path()
         assert path.name == "kimai.log"
         assert path.parent.name == "KimaiClient"
 
