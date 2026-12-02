@@ -52,7 +52,9 @@ subagent({ "agent": "oracle", "task": "..." })
 - Interruttori generativi: qwen -> `--reasoning on/off` + `enable_thinking`; gpt-oss -> `reasoning_effort`.
 - Prompt magri con qwen think-ON.
 - L'oracle tende a delegare se il prompt dice "esegui": chiedergli esplicitamente di leggere/verificare e NON lanciare subagent.
-- Nei micro-refactor il costo del ciclo (~1h30m) sta nell'oracle in thinking alto, non nel worker; valutare di saltarlo sui task banali.
+- Nei micro-refactor il costo del ciclo (~1h30m) sta nell'oracle in thinking alto, non nel worker; sui refactor meccanici l'oracle è opzionale.
+- Ciclo senza oracle (2 rinomine): ~7 min totali (worker 6 min, reviewer 30 s). Risparmio ~12×.
+- Il reviewer non va mai saltato: se il modello titolare manca, fallback esplicito (GLM), poi si chiude.
 - Profili pi-subagents hand-authored validi (`SubagentProfileFile`).
 - `models.ini` assente: config via auto-discovery + override in `models.json`.
 
@@ -64,7 +66,7 @@ subagent({ "agent": "oracle", "task": "..." })
 
 ## Stato attuale
 - Baseline: 268 passed su branch `fix/naming-b`
-- Completati: duplicati/costanti, dead geometry, fix overlap 15min, estrazione `round_up_to_15min`, naming interni, naming UI, naming composizione
+- Completati: duplicati/costanti, dead geometry, fix overlap 15min, estrazione `round_up_to_15min`, naming interni, naming UI, naming composizione, naming helper
 - Ruoli: oracle/worker Qwen3.8, reviewer Tess-4.1, scout Granite, delegate/researcher/auditor GLM-4.7-Flash
 - Ritirati: MiMo (lento), FrogNano (sperimentale), Tiel-Coder (ridondante vs Qwen)
 - "ia inkling" come config finale futura (non ancora disponibile per Lemonade)
