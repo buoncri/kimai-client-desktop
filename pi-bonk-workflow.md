@@ -40,7 +40,7 @@ subagent({ "agent": "oracle", "task": "..." })
 - Prompt di delega: magro e imperativo (prima riga = azione; divieti; task compatto; report minimo).
 
 ## Regole operative
-- Baseline test: "1 failed, 307 passed" (aggiornare a ogni commit)
+- Baseline test: "268 passed" (aggiornare a ogni commit)
 - Test: `.venv\Scripts\python.exe -m pytest`
 - Server HTTP porta 13305 (`NO_PROXY=127.0.0.1`)
 - Riavvio Lemonade via app utente; verificare processo + API
@@ -51,6 +51,8 @@ subagent({ "agent": "oracle", "task": "..." })
 - Verifica sempre sul grezzo; non fidarsi della parafrasi del main.
 - Interruttori generativi: qwen -> `--reasoning on/off` + `enable_thinking`; gpt-oss -> `reasoning_effort`.
 - Prompt magri con qwen think-ON.
+- L'oracle tende a delegare se il prompt dice "esegui": chiedergli esplicitamente di leggere/verificare e NON lanciare subagent.
+- Nei micro-refactor il costo del ciclo (~1h30m) sta nell'oracle in thinking alto, non nel worker; valutare di saltarlo sui task banali.
 - Profili pi-subagents hand-authored validi (`SubagentProfileFile`).
 - `models.ini` assente: config via auto-discovery + override in `models.json`.
 
@@ -61,5 +63,8 @@ subagent({ "agent": "oracle", "task": "..." })
 - Regola: prima di agire, chiedere conferma all'utente
 
 ## Stato attuale
-- Intervento 1 (unificare duplicati e costanti) delegato a Pi; baseline attesa 1 failed, 307 passed
+- Baseline: 268 passed su branch `fix/naming-b`
+- Completati: duplicati/costanti, dead geometry, fix overlap 15min, estrazione `round_up_to_15min`, naming interni, naming UI, naming composizione
+- Ruoli: oracle/worker Qwen3.8, reviewer Tess-4.1, scout Granite, delegate/researcher/auditor GLM-4.7-Flash
+- Ritirati: MiMo (lento), FrogNano (sperimentale), Tiel-Coder (ridondante vs Qwen)
 - "ia inkling" come config finale futura (non ancora disponibile per Lemonade)
