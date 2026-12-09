@@ -33,6 +33,28 @@ def round_up_to_15min(begin: datetime.datetime) -> datetime.datetime:
     return base + datetime.timedelta(minutes=next_minute - base.minute)
 
 
+def _parse_begin(value: object) -> datetime.datetime | None:
+    """Converte il campo `begin` di Kimai in un datetime naive locale.
+
+    Kimai restituisce `%Y-%m-%d %H:%M:%S` oppure ISO 8601. Un valore
+    aware viene convertito nell'ora locale e reso naive, così i
+    confronti con `_wall_clock()` restano omogenei. Restituisce None
+    per valori mancanti, non stringa o non parsabili.
+    """
+    if not isinstance(value, str):
+        return None
+    try:
+        begin = datetime.datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        try:
+            begin = datetime.datetime.fromisoformat(value)
+        except ValueError:
+            return None
+    if begin.tzinfo is not None:
+        begin = begin.astimezone().replace(tzinfo=None)
+    return begin
+
+
 class AppController:
     """Controlla lo stato dell'app e coordina le finestre.
 
@@ -126,17 +148,9 @@ class AppController:
         if identifier is None:
             return False
 
-        begin_str = payload.get("begin")
-        if begin_str is None:
+        begin = _parse_begin(payload.get("begin"))
+        if begin is None:
             return False
-
-        try:
-            begin = datetime.datetime.strptime(begin_str, "%Y-%m-%d %H:%M:%S")
-        except (TypeError, ValueError):
-            try:
-                begin = datetime.datetime.fromisoformat(begin_str)
-            except (TypeError, ValueError):
-                return False
 
         self._timesheet_id = int(identifier)
         self._started_wall = begin

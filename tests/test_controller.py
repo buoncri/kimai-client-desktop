@@ -14,7 +14,7 @@ import pytest
 
 from kemai_client.api.errors import KimaiAuthError, KimaiError, KimaiNetworkError
 from kemai_client.config import Config, is_configured
-from kemai_client.controller import AppController
+from kemai_client.controller import AppController, _parse_begin
 from kemai_client.i18n import t
 from kemai_client.logging_setup import log_exception
 from kemai_client.models import Activity, Customer, Project
@@ -856,3 +856,26 @@ class TestRoundUpTo15min:
         assert round_up_to_15min(
             datetime.datetime(2026, 11, 30, 0, 0, 0)
         ) == datetime.datetime(2026, 11, 30, 0, 0, 0)
+
+
+class TestParseBegin:
+    """Conversione del campo `begin` di Kimai in datetime naive locale."""
+
+    def test_parses_kimai_format(self):
+        assert _parse_begin("2026-10-16 08:30:00") == datetime.datetime(
+            2026, 10, 16, 8, 30
+        )
+
+    def test_parses_iso_format(self):
+        assert _parse_begin("2026-10-16T08:30:00") == datetime.datetime(
+            2026, 10, 16, 8, 30
+        )
+
+    def test_normalizes_aware_datetime(self):
+        parsed = _parse_begin("2026-10-16T08:30:00+02:00")
+        assert parsed is not None
+        assert parsed.tzinfo is None
+
+    @pytest.mark.parametrize("value", [None, "", "non-una-data", 123])
+    def test_returns_none_for_invalid_values(self, value):
+        assert _parse_begin(value) is None
