@@ -879,3 +879,49 @@ class TestParseBegin:
     @pytest.mark.parametrize("value", [None, "", "non-una-data", 123])
     def test_returns_none_for_invalid_values(self, value):
         assert _parse_begin(value) is None
+
+
+class TestStartActiveSessionErrors:
+    """start() non deve propagare errori del controllo sessione attiva."""
+
+    def _ready(self, client):
+        ctrl, _ = _ready_controller(client)
+        ctrl.select_customer(1)
+        ctrl.select_project(10)
+        ctrl.select_activity(100)
+        return ctrl
+
+    def test_lookup_error_does_not_start(self):
+        client = FakeClient()
+        client.get_active_timesheet = MagicMock(
+            side_effect=KimaiNetworkError("Rete caduta")
+        )
+        ctrl = self._ready(client)
+
+        ctrl.start()
+
+        assert ctrl.is_running() is False
+        assert ctrl.last_error
+        assert not any(c[0] == "start_timesheet" for c in client.calls)
+
+    def test_missing_begin_does_not_start(self):
+        client = FakeClient()
+        client.set_active_timesheet({"id": 1})
+        ctrl = self._ready(client)
+
+        ctrl.start()
+
+        assert ctrl.is_running() is False
+        assert ctrl.last_error == t("err_response")
+        assert not any(c[0] == "start_timesheet" for c in client.calls)
+
+    def test_non_dict_payload_does_not_start(self):
+        client = FakeClient()
+        client.set_active_timesheet("risposta inattesa")
+        ctrl = self._ready(client)
+
+        ctrl.start()
+
+        assert ctrl.is_running() is False
+        assert ctrl.last_error == t("err_response")
+        assert not any(c[0] == "start_timesheet" for c in client.calls)

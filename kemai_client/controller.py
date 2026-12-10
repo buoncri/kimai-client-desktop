@@ -394,7 +394,8 @@ class AppController:
     def start(self, description: str = "") -> None:
         """Avvia un timesheet. Solleva RuntimeError se gia' in corso o se
         esiste un timesheet attivo il cui begin arrotondato a 15 min
-        e' <= ora corrente.
+        e' <= ora corrente; gli errori API finiscono in last_error e
+        non vengono propagati.
 
         Argomenti:
             description: testo libero dell'attivit\u00e0. Vuoto = non inviato.
@@ -405,9 +406,22 @@ class AppController:
         # Verifica sovrapposizione con il blocco di 15 minuti (RF-06):
         # se esiste un timesheet attivo il cui begin arrotondato a 15 min
         # e' <= ora corrente, l'utente deve prima fermare l'attivit\u00e0.
-        payload = self._client.get_active_timesheet()
+        # Se non possiamo leggere la sessione attiva, non avviamo: senza
+        # quel dato non sappiamo se ci sarebbe una sovrapposizione.
+        try:
+            payload = self._client.get_active_timesheet()
+        except KimaiError as exc:
+            self._handle_kimai_error(exc, "start_timesheet")
+            return
+
         if payload is not None:
-            begin = datetime.datetime.strptime(payload["begin"], "%Y-%m-%d %H:%M:%S")
+            raw_begin = payload.get("begin") if isinstance(payload, dict) else None
+            begin = _parse_begin(raw_begin)
+            if begin is None:
+                self._handle_kimai_error(
+                    KimaiError(t("err_response")), "start_timesheet"
+                )
+                return
             if self._overlaps_15min(begin):
                 raise RuntimeError(t("err_overlap"))
 
