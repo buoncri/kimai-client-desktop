@@ -474,12 +474,26 @@ class AppController:
 
     # --- Progetto ---
 
-    def create_project(self, name: str, customer_id: int) -> Project:
-        """Crea un progetto e ricarica l'elenco del cliente."""
-        project = self._client.create_project(name, customer_id)
-        # Ricarica i progetti del cliente.
-        self._projects = self._client.list_projects(customer_id)
-        self._truncated = self._client.last_list_truncated
+    def create_project(self, name: str, customer_id: int) -> Project | None:
+        """Crea un progetto e ricarica l'elenco del cliente.
+
+        Restituisce None se la creazione fallisce. Se la creazione riesce
+        ma il reload fallisce, restituisce comunque il progetto creato:
+        e' gia' sul server e un retry ne creerebbe un duplicato.
+        """
+        try:
+            project = self._client.create_project(name, customer_id)
+        except KimaiError as exc:
+            self._handle_kimai_error(exc, "create_project")
+            return None
+
+        try:
+            self._projects = self._client.list_projects(customer_id)
+            self._truncated = self._client.last_list_truncated
+        except KimaiError as exc:
+            self._handle_kimai_error(exc, "list_projects")
+            return project
+
         self.notify()
         return project
 

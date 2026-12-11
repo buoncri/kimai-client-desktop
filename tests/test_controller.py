@@ -949,3 +949,31 @@ class TestStopAnyKimaiError:
         assert ctrl.is_running() is True
         assert ctrl.started_at_label() == started_label
         assert ctrl.last_error
+
+
+class TestCreateProjectErrors:
+    def test_create_project_returns_none_on_kimai_error(self):
+        client = FakeClient()
+        client.create_project = MagicMock(side_effect=KimaiError("Errore server"))
+        ctrl, _ = _ready_controller(client)
+
+        result = ctrl.create_project("Nuovo", 1)
+
+        assert result is None
+        assert ctrl.last_error
+
+    def test_create_project_returns_project_when_reload_fails(self):
+        client = FakeClient()
+
+        def failing_list(customer_id):
+            raise KimaiError("reload fallito")
+
+        client.list_projects = failing_list
+        ctrl, _ = _ready_controller(client)
+
+        result = ctrl.create_project("Nuovo", 1)
+
+        assert isinstance(result, Project)
+        assert result.name == "Nuovo"
+        assert ctrl.last_error
+
