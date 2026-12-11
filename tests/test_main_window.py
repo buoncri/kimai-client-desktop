@@ -196,3 +196,36 @@ class TestSelectById:
         items = [Mock(id=1), Mock(id=2)]
         _select_item_by_id(combo, items, 2)
         combo.current.assert_called_once_with(1)
+
+
+class TestToggleShowsControllerErrors:
+    def _window(self, controller):
+        win = MainWindow.__new__(MainWindow)
+        win._controller = controller
+        win._entry_description = Mock()
+        win._entry_description.get.return_value = "descrizione"
+        return win
+
+    def test_toggle_error_is_shown_in_description(self):
+        ctrl = Mock()
+        ctrl.last_error = "Rete non disponibile"
+        win = self._window(ctrl)
+
+        win._on_toggle()
+
+        win._entry_description.delete.assert_called_once()
+        win._entry_description.insert.assert_called_once_with(
+            0, "Rete non disponibile"
+        )
+
+    def test_overlap_message_is_shown_even_without_last_error(self):
+        ctrl = Mock()
+        ctrl.last_error = ""
+        ctrl.toggle.side_effect = RuntimeError(t("err_overlap"))
+        win = self._window(ctrl)
+
+        win._on_toggle()
+
+        win._entry_description.insert.assert_called_once_with(
+            0, t("err_overlap")
+        )
