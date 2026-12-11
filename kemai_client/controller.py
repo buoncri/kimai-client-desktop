@@ -248,8 +248,10 @@ class AppController:
         for fn in self._subscribers:
             try:
                 fn()
-            except Exception:
-                pass  # Un subscriber che crasha non deve fermare gli altri.
+            except Exception as exc:
+                # Un subscriber che crasha non deve fermare gli altri,
+                # ma il bug deve restare visibile nel log.
+                log_exception(self._logger, exc, "subscriber")
 
     # --- Connessione ---
 

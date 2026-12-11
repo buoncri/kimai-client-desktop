@@ -6,6 +6,7 @@ passa da qui, mai dalle finestre.
 """
 
 import datetime
+import logging
 import time
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -976,4 +977,26 @@ class TestCreateProjectErrors:
         assert isinstance(result, Project)
         assert result.name == "Nuovo"
         assert ctrl.last_error
+
+
+class TestNotifySubscriberErrors:
+    def test_failing_subscriber_does_not_stop_the_others(self, caplog):
+        ctrl, _ = _ready_controller()
+        calls = []
+
+        def boom():
+            calls.append("boom")
+            raise RuntimeError("subscriber rotto")
+
+        def second():
+            calls.append("second")
+
+        ctrl.subscribe(boom)
+        ctrl.subscribe(second)
+
+        with caplog.at_level(logging.ERROR, logger="kimai"):
+            ctrl.notify()
+
+        assert calls == ["boom", "second"]
+        assert "subscriber" in caplog.text
 
