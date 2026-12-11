@@ -151,3 +151,23 @@ class TestProjectDialog:
 
     def test_project_dialog_has_cancel(self):
         assert hasattr(ProjectDialog, "cancel")
+
+class TestProjectDialogError:
+    def test_create_project_error_keeps_dialog_open_and_shows_message(self, tk_root):
+        from kemai_client.models import Customer
+
+        ctrl = _controller()
+        ctrl.customers = [Customer(1, "Acme")]
+        ctrl.create_project.return_value = None
+        ctrl.last_error = "Errore di rete"
+
+        dlg = ProjectDialog(tk_root, ctrl, preselected_customer=1)
+        try:
+            dlg._entry_name.insert(0, "Nuovo")
+            dlg.save()
+
+            assert dlg.result is None
+            assert dlg._window.winfo_exists()
+            assert dlg._lbl_error.cget("text") == "Errore di rete"
+        finally:
+            dlg._window.destroy()

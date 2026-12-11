@@ -208,9 +208,17 @@ class MainWindow:
         description = self._entry_description.get()
         try:
             self._controller.toggle(description)
-        except RuntimeError:
+        except RuntimeError as exc:
+            # err_active / err_overlap: il controller non li mette in
+            # last_error, quindi usiamo il testo dell'eccezione.
+            message = self._controller.last_error or str(exc)
+        else:
+            # Errori API (rete, auth, 4xx/5xx) gia' gestiti dal controller.
+            message = self._controller.last_error
+
+        if message:
             self._entry_description.delete(0, tk.END)
-            self._entry_description.insert(0, self._controller.last_error)
+            self._entry_description.insert(0, message)
 
     # --- Aggiornamento UI ---
 

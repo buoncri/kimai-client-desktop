@@ -16,7 +16,7 @@ import time
 from typing import Callable, List, Optional
 
 from kemai_client.api.client import KimaiClient
-from kemai_client.api.errors import KimaiAuthError, KimaiError, KimaiNetworkError
+from kemai_client.api.errors import KimaiError
 from kemai_client.config import Config, is_configured
 from kemai_client.i18n import t
 from kemai_client.logging_setup import log_exception
@@ -31,6 +31,28 @@ def round_up_to_15min(begin: datetime.datetime) -> datetime.datetime:
     remainder = minutes % 15
     next_minute = minutes if remainder == 0 else minutes - remainder + 15
     return base + datetime.timedelta(minutes=next_minute - base.minute)
+
+
+def _parse_begin(value: object) -> datetime.datetime | None:
+    """Converte il campo `begin` di Kimai in un datetime naive locale.
+
+    Kimai restituisce `%Y-%m-%d %H:%M:%S` oppure ISO 8601. Un valore
+    aware viene convertito nell'ora locale e reso naive, così i
+    confronti con `_wall_clock()` restano omogenei. Restituisce None
+    per valori mancanti, non stringa o non parsabili.
+    """
+    if not isinstance(value, str):
+        return None
+    try:
+        begin = datetime.datetime.strptime(value, "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        try:
+            begin = datetime.datetime.fromisoformat(value)
+        except ValueError:
+            return None
+    if begin.tzinfo is not None:
+        begin = begin.astimezone().replace(tzinfo=None)
+    return begin
 
 
 class AppController:
@@ -126,17 +148,9 @@ class AppController:
         if identifier is None:
             return False
 
-        begin_str = payload.get("begin")
-        if begin_str is None:
+        begin = _parse_begin(payload.get("begin"))
+        if begin is None:
             return False
-
-        try:
-            begin = datetime.datetime.strptime(begin_str, "%Y-%m-%d %H:%M:%S")
-        except (TypeError, ValueError):
-            try:
-                begin = datetime.datetime.fromisoformat(begin_str)
-            except (TypeError, ValueError):
-                return False
 
         self._timesheet_id = int(identifier)
         self._started_wall = begin
@@ -234,8 +248,10 @@ class AppController:
         for fn in self._subscribers:
             try:
                 fn()
-            except Exception:
-                pass  # Un subscriber che crasha non deve fermare gli altri.
+            except Exception as exc:
+                # Un subscriber che crasha non deve fermare gli altri,
+                # ma il bug deve restare visibile nel log.
+                log_exception(self._logger, exc, "subscriber")
 
     # --- Connessione ---
 
@@ -380,7 +396,8 @@ class AppController:
     def start(self, description: str = "") -> None:
         """Avvia un timesheet. Solleva RuntimeError se gia' in corso o se
         esiste un timesheet attivo il cui begin arrotondato a 15 min
-        e' <= ora corrente.
+        e' <= ora corrente; gli errori API finiscono in last_error e
+        non vengono propagati.
 
         Argomenti:
             description: testo libero dell'attivit\u00e0. Vuoto = non inviato.
@@ -391,9 +408,22 @@ class AppController:
         # Verifica sovrapposizione con il blocco di 15 minuti (RF-06):
         # se esiste un timesheet attivo il cui begin arrotondato a 15 min
         # e' <= ora corrente, l'utente deve prima fermare l'attivit\u00e0.
-        payload = self._client.get_active_timesheet()
+        # Se non possiamo leggere la sessione attiva, non avviamo: senza
+        # quel dato non sappiamo se ci sarebbe una sovrapposizione.
+        try:
+            payload = self._client.get_active_timesheet()
+        except KimaiError as exc:
+            self._handle_kimai_error(exc, "start_timesheet")
+            return
+
         if payload is not None:
-            begin = datetime.datetime.strptime(payload["begin"], "%Y-%m-%d %H:%M:%S")
+            raw_begin = payload.get("begin") if isinstance(payload, dict) else None
+            begin = _parse_begin(raw_begin)
+            if begin is None:
+                self._handle_kimai_error(
+                    KimaiError(t("err_response")), "start_timesheet"
+                )
+                return
             if self._overlaps_15min(begin):
                 raise RuntimeError(t("err_overlap"))
 
@@ -411,7 +441,8 @@ class AppController:
             self._handle_kimai_error(exc, "start_timesheet")
 
     def stop(self) -> None:
-        """Ferma un timesheet. Se la rete e' caduta continua a contare."""
+        """Ferma un timesheet. Se il server non conferma la chiusura,
+        lo stato resta invariato e il timer continua."""
         try:
             self._client.stop_timesheet(self._timesheet_id)
             self._timesheet_id = None
@@ -423,13 +454,12 @@ class AppController:
             self._description = ""
             self._last_error_msg = ""
             self.notify()
-        except KimaiNetworkError:
-            # Rete caduta: il timer continua a girare, e cosi' deve
-            # restare l'attivita'. Azzerare qui mostrerebbe 00:00:00 per
-            # un lavoro che sul server e' ancora aperto.
-            self._last_error_msg = t("err_network")
-            # Non chiamiamo log_exception qui per il test di network loss.
-            self.notify()
+        except KimaiError as exc:
+            # Il server non ha confermato la chiusura (rete, auth, 4xx/5xx):
+            # il timer continua a girare, e cosi' deve restare l'attivita'.
+            # Azzerare qui mostrerebbe 00:00:00 per un lavoro che sul
+            # server e' ancora aperto.
+            self._handle_kimai_error(exc, "stop_timesheet")
 
     def is_running(self) -> bool:
         return self._timesheet_id is not None
@@ -446,12 +476,26 @@ class AppController:
 
     # --- Progetto ---
 
-    def create_project(self, name: str, customer_id: int) -> Project:
-        """Crea un progetto e ricarica l'elenco del cliente."""
-        project = self._client.create_project(name, customer_id)
-        # Ricarica i progetti del cliente.
-        self._projects = self._client.list_projects(customer_id)
-        self._truncated = self._client.last_list_truncated
+    def create_project(self, name: str, customer_id: int) -> Project | None:
+        """Crea un progetto e ricarica l'elenco del cliente.
+
+        Restituisce None se la creazione fallisce. Se la creazione riesce
+        ma il reload fallisce, restituisce comunque il progetto creato:
+        e' gia' sul server e un retry ne creerebbe un duplicato.
+        """
+        try:
+            project = self._client.create_project(name, customer_id)
+        except KimaiError as exc:
+            self._handle_kimai_error(exc, "create_project")
+            return None
+
+        try:
+            self._projects = self._client.list_projects(customer_id)
+            self._truncated = self._client.last_list_truncated
+        except KimaiError as exc:
+            self._handle_kimai_error(exc, "list_projects")
+            return project
+
         self.notify()
         return project
 

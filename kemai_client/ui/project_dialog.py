@@ -109,7 +109,14 @@ class ProjectDialog:
             return
 
         customer_id = self._controller.customers[customer_idx].id
-        self._result = self._controller.create_project(name, customer_id)
+        project = self._controller.create_project(name, customer_id)
+        if project is None:
+            # Errore gia' gestito dal controller: il dialog resta aperto
+            # cosi' l'utente puo' correggere o riprovare.
+            self._lbl_error.configure(text=self._controller.last_error)
+            return
+
+        self._result = project
         self._window.destroy()
 
     def _on_cancel(self) -> None:

@@ -6,6 +6,7 @@ passa da qui, mai dalle finestre.
 """
 
 import datetime
+import logging
 import time
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -14,7 +15,7 @@ import pytest
 
 from kemai_client.api.errors import KimaiAuthError, KimaiError, KimaiNetworkError
 from kemai_client.config import Config, is_configured
-from kemai_client.controller import AppController
+from kemai_client.controller import AppController, _parse_begin
 from kemai_client.i18n import t
 from kemai_client.logging_setup import log_exception
 from kemai_client.models import Activity, Customer, Project
@@ -343,6 +344,9 @@ class TestNetworkLoss:
         assert ctrl.is_running() is True
         assert ctrl.elapsed_seconds() >= 10
         assert ctrl.last_error
+        # Messaggio di errore: usa il testo dell'eccezione (str(exc)),
+        # non più la chiave i18n fissa.
+        assert ctrl.last_error == "Rete caduta"
 
 
 class TestProjectWithoutActivities:
@@ -856,3 +860,146 @@ class TestRoundUpTo15min:
         assert round_up_to_15min(
             datetime.datetime(2026, 11, 30, 0, 0, 0)
         ) == datetime.datetime(2026, 11, 30, 0, 0, 0)
+
+
+class TestParseBegin:
+    """Conversione del campo `begin` di Kimai in datetime naive locale."""
+
+    def test_parses_kimai_format(self):
+        assert _parse_begin("2026-10-16 08:30:00") == datetime.datetime(
+            2026, 10, 16, 8, 30
+        )
+
+    def test_parses_iso_format(self):
+        assert _parse_begin("2026-10-16T08:30:00") == datetime.datetime(
+            2026, 10, 16, 8, 30
+        )
+
+    def test_normalizes_aware_datetime(self):
+        parsed = _parse_begin("2026-10-16T08:30:00+02:00")
+        assert parsed is not None
+        assert parsed.tzinfo is None
+
+    @pytest.mark.parametrize("value", [None, "", "non-una-data", 123])
+    def test_returns_none_for_invalid_values(self, value):
+        assert _parse_begin(value) is None
+
+
+class TestStartActiveSessionErrors:
+    """start() non deve propagare errori del controllo sessione attiva."""
+
+    def _ready(self, client):
+        ctrl, _ = _ready_controller(client)
+        ctrl.select_customer(1)
+        ctrl.select_project(10)
+        ctrl.select_activity(100)
+        return ctrl
+
+    def test_lookup_error_does_not_start(self):
+        client = FakeClient()
+        client.get_active_timesheet = MagicMock(
+            side_effect=KimaiNetworkError("Rete caduta")
+        )
+        ctrl = self._ready(client)
+
+        ctrl.start()
+
+        assert ctrl.is_running() is False
+        assert ctrl.last_error
+        assert not any(c[0] == "start_timesheet" for c in client.calls)
+
+    def test_missing_begin_does_not_start(self):
+        client = FakeClient()
+        client.set_active_timesheet({"id": 1})
+        ctrl = self._ready(client)
+
+        ctrl.start()
+
+        assert ctrl.is_running() is False
+        assert ctrl.last_error == t("err_response")
+        assert not any(c[0] == "start_timesheet" for c in client.calls)
+
+    def test_non_dict_payload_does_not_start(self):
+        client = FakeClient()
+        client.set_active_timesheet("risposta inattesa")
+        ctrl = self._ready(client)
+
+        ctrl.start()
+
+        assert ctrl.is_running() is False
+        assert ctrl.last_error == t("err_response")
+        assert not any(c[0] == "start_timesheet" for c in client.calls)
+
+
+class TestStopAnyKimaiError:
+    """stop() non deve propagare errori API: il timer resta in corso."""
+
+    @pytest.mark.parametrize(
+        "error",
+        [KimaiAuthError("Token scaduto"), KimaiError("Errore del server")],
+    )
+    def test_stop_keeps_timer_on_any_kimai_error(self, error):
+        client = FakeClient()
+        ctrl, _ = _ready_controller(client)
+        ctrl.select_customer(1)
+        ctrl.select_project(10)
+        ctrl.select_activity(100)
+        ctrl.start()
+        started_label = ctrl.started_at_label()
+        client.stop_timesheet = MagicMock(side_effect=error)
+
+        ctrl.stop()
+
+        assert ctrl.is_running() is True
+        assert ctrl.started_at_label() == started_label
+        assert ctrl.last_error
+
+
+class TestCreateProjectErrors:
+    def test_create_project_returns_none_on_kimai_error(self):
+        client = FakeClient()
+        client.create_project = MagicMock(side_effect=KimaiError("Errore server"))
+        ctrl, _ = _ready_controller(client)
+
+        result = ctrl.create_project("Nuovo", 1)
+
+        assert result is None
+        assert ctrl.last_error
+
+    def test_create_project_returns_project_when_reload_fails(self):
+        client = FakeClient()
+
+        def failing_list(customer_id):
+            raise KimaiError("reload fallito")
+
+        client.list_projects = failing_list
+        ctrl, _ = _ready_controller(client)
+
+        result = ctrl.create_project("Nuovo", 1)
+
+        assert isinstance(result, Project)
+        assert result.name == "Nuovo"
+        assert ctrl.last_error
+
+
+class TestNotifySubscriberErrors:
+    def test_failing_subscriber_does_not_stop_the_others(self, caplog):
+        ctrl, _ = _ready_controller()
+        calls = []
+
+        def boom():
+            calls.append("boom")
+            raise RuntimeError("subscriber rotto")
+
+        def second():
+            calls.append("second")
+
+        ctrl.subscribe(boom)
+        ctrl.subscribe(second)
+
+        with caplog.at_level(logging.ERROR, logger="kimai"):
+            ctrl.notify()
+
+        assert calls == ["boom", "second"]
+        assert "subscriber" in caplog.text
+
