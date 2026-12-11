@@ -16,7 +16,7 @@ import time
 from typing import Callable, List, Optional
 
 from kemai_client.api.client import KimaiClient
-from kemai_client.api.errors import KimaiAuthError, KimaiError, KimaiNetworkError
+from kemai_client.api.errors import KimaiError
 from kemai_client.config import Config, is_configured
 from kemai_client.i18n import t
 from kemai_client.logging_setup import log_exception
@@ -439,7 +439,8 @@ class AppController:
             self._handle_kimai_error(exc, "start_timesheet")
 
     def stop(self) -> None:
-        """Ferma un timesheet. Se la rete e' caduta continua a contare."""
+        """Ferma un timesheet. Se il server non conferma la chiusura,
+        lo stato resta invariato e il timer continua."""
         try:
             self._client.stop_timesheet(self._timesheet_id)
             self._timesheet_id = None
@@ -451,13 +452,12 @@ class AppController:
             self._description = ""
             self._last_error_msg = ""
             self.notify()
-        except KimaiNetworkError:
-            # Rete caduta: il timer continua a girare, e cosi' deve
-            # restare l'attivita'. Azzerare qui mostrerebbe 00:00:00 per
-            # un lavoro che sul server e' ancora aperto.
-            self._last_error_msg = t("err_network")
-            # Non chiamiamo log_exception qui per il test di network loss.
-            self.notify()
+        except KimaiError as exc:
+            # Il server non ha confermato la chiusura (rete, auth, 4xx/5xx):
+            # il timer continua a girare, e cosi' deve restare l'attivita'.
+            # Azzerare qui mostrerebbe 00:00:00 per un lavoro che sul
+            # server e' ancora aperto.
+            self._handle_kimai_error(exc, "stop_timesheet")
 
     def is_running(self) -> bool:
         return self._timesheet_id is not None

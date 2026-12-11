@@ -925,3 +925,27 @@ class TestStartActiveSessionErrors:
         assert ctrl.is_running() is False
         assert ctrl.last_error == t("err_response")
         assert not any(c[0] == "start_timesheet" for c in client.calls)
+
+
+class TestStopAnyKimaiError:
+    """stop() non deve propagare errori API: il timer resta in corso."""
+
+    @pytest.mark.parametrize(
+        "error",
+        [KimaiAuthError("Token scaduto"), KimaiError("Errore del server")],
+    )
+    def test_stop_keeps_timer_on_any_kimai_error(self, error):
+        client = FakeClient()
+        ctrl, _ = _ready_controller(client)
+        ctrl.select_customer(1)
+        ctrl.select_project(10)
+        ctrl.select_activity(100)
+        ctrl.start()
+        started_label = ctrl.started_at_label()
+        client.stop_timesheet = MagicMock(side_effect=error)
+
+        ctrl.stop()
+
+        assert ctrl.is_running() is True
+        assert ctrl.started_at_label() == started_label
+        assert ctrl.last_error
