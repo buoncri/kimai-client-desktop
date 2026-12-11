@@ -344,6 +344,9 @@ class TestNetworkLoss:
         assert ctrl.is_running() is True
         assert ctrl.elapsed_seconds() >= 10
         assert ctrl.last_error
+        # Messaggio di errore: usa il testo dell'eccezione (str(exc)),
+        # non più la chiave i18n fissa.
+        assert ctrl.last_error == "Rete caduta"
 
 
 class TestProjectWithoutActivities:
