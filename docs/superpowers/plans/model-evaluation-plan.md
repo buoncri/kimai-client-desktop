@@ -10,7 +10,7 @@
 - granite-4.0-h-tiny
 - FrogNano (se riscaricato)
 - IsValorum/Tiel-Coder-35B (in download)
-- inkling2 (futuro, per oracle)
+- Inkling-2-Mini (valutato 2026-12-04)
 
 ## Test per ruolo
 
@@ -53,14 +53,25 @@
 | Tess-4.1 | sì | 16.5s | critico trovato, conciso | 21.1s | piano TS (allucinato stack) | 13-17 |
 | GLM-4.7 | sì | 73.1s | critico trovato, dettagliato | 96.1s | piano generico | 6-13 |
 | Granite | sì | non testato | - | non testato | - | 35 |
+| Inkling-2-Mini | sì | 40.7s | critico trovato, REJECT | 193s (spec completa) / 57s (info mancanti, 8 domande) | piano grounded con file:line e test | 9.5-10.1 |
+
+### Probe Inkling-2-Mini (2026-12-04, Lemonade CPU, ctx 65536)
+| Test | Esito | Tempo | Note |
+|---|---|---|---|
+| Tool-calling | pass | 33s / 4 turni | read -> edit -> verify, argomenti corretti |
+| Micro-task pytest | pass 4/4 | 143s / 8 turni | 1 chiamata senza `path`, 2 `run_tests` ridondanti, nessun report finale |
+| Review diff | pass | 40.7s | P0 corretto (16 -> 15 invece di 30), verdict REJECT |
+| Planning (info mancanti) | pass | 57.3s | 8 domande pertinenti, non inventa |
+| Planning (spec completa) | pass | 193.0s | piano con file:line, criteri, 4 test |
+| Main / delega | pass | 34.4s | delega al primo turno, task prompt buono |
 
 ## Raccomandazione finale (qualità)
 
 | Ruolo | Modello | Motivazione |
 |---|---|---|
-| main (F0) | Qwen3.8 | delega affidabile |
-| oracle (F1) | Qwen3.8 | planning migliore (inkling2 da testare) |
+| main (F0) | Inkling-2-Mini | delega al primo turno; thinking low obbligatorio; 3-4x piu' lento di Qwen |
+| oracle (F1) | Qwen3.8 | planning migliore e molto piu' veloce (26.8s vs 193s) |
 | worker (F2) | Qwen3.8 | robustezza esecuzione |
 | reviewer (F3) | Tess-4.1 | veloce, descrittivo, indipendente |
 | scout | granite-4.0-h-tiny | tool-calling veloce |
-| delegate/researcher/evidence-auditor | GLM-4.7-Flash | tool-calling OK |
+| delegate/researcher/evidence-auditor | Qwen3.8 | GLM-4.7-Flash rimosso: più lento e meno affidabile di Qwen (2026-12-04) |

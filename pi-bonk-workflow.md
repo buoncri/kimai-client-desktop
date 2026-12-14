@@ -1,4 +1,4 @@
-# Workflow Pi + Lemonade (aggiornato 2026-11-30)
+# Workflow Pi + Lemonade (aggiornato 2026-12-04)
 
 Hardware ridotto: Lemonade Server (llama.cpp, Vulkan) + Pi Agent + pi-subagents + pi-superpowers.
 Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30 s).
@@ -7,12 +7,12 @@ Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30
 
 | Fase | Ruolo | Modello | Note |
 |---|---|---|---|
-| F0 | main session (pi-superpowers) | Qwen3.8-35B | delega al primo turno |
+| F0 | main session (pi-superpowers) | Inkling-2-Mini | default dal 2026-12-04, thinking low, delega al primo turno |
 | F1 | oracle | Qwen3.8-35B | piano con file:line, domande prima del piano |
 | F2 | worker | Qwen3.8-35B | robustezza esecuzione (Tess alternativa veloce) |
 | F3 | reviewer | Tess-4.1-35B | testato, veloce e descrittivo (alternativa: Qwen3.8-35B) |
 | Scout | scout | granite-4.0-h-tiny | tool-calling OK, 2 s/call |
-| Delegate/Researcher/Evidence-auditor | - | GLM-4.7-Flash | - |
+| Delegate/Researcher/Evidence-auditor | - | Qwen3.8-35B | GLM rimosso dal parco il 2026-12-04 |
 
 ## Modelli ritirati (evitare nuovi test)
 | Modello | Motivo del ritiro |
@@ -23,10 +23,12 @@ Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30
 | Qwen3.5-4B | tool-calling OK ma piu' lento di Granite; rimosso dal disco |
 | FrogNano-4B | rimosso completamente; era reviewer di routine, ora Tess-4.1-35B |
 | MiMo-9B | ritirato (lento, ~5 t/s); sostituito da Tess-4.1-35B |
+| GLM-4.7-Flash | non più assegnato (2026-12-04): più lento e meno affidabile di Qwen; ruoli delegate/researcher/evidence-auditor passati a Qwen3.8 |
 
 ## Config attuale
-- defaultModel = Qwen3.8-35B (lemonade)
-- agentOverrides: worker=Qwen3.8; oracle=Qwen3.8; delegate/researcher/evidence-auditor=GLM; reviewer=Tess; scout assente -> defaultModel
+- defaultModel = Inkling-2-Mini (lemonade), thinking low via `modelThinkingLevels`
+- agentOverrides: worker=Qwen3.8; oracle=Qwen3.8; delegate/researcher/evidence-auditor=Qwen3.8; reviewer=Tess; scout=Granite
+- `modelThinkingLevels: { "lemonade/Inkling-2-Mini-GGUF-UD-Q4_K_XL": "low" }` (il thinking di Inkling non e' disattivabile del tutto)
 - scout usa Granite quando disponibile (entry builtin)
 - Profili: `locale` e `esterno-oracle` (oracle = modello esterno importante)
 - Caricamento: `/subagents-load-profile <id>`
@@ -54,9 +56,16 @@ subagent({ "agent": "oracle", "task": "..." })
 - L'oracle tende a delegare se il prompt dice "esegui": chiedergli esplicitamente di leggere/verificare e NON lanciare subagent.
 - Nei micro-refactor il costo del ciclo (~1h30m) sta nell'oracle in thinking alto, non nel worker; sui refactor meccanici l'oracle è opzionale.
 - Ciclo senza oracle (2 rinomine): ~7 min totali (worker 6 min, reviewer 30 s). Risparmio ~12×.
-- Il reviewer non va mai saltato: se il modello titolare manca, fallback esplicito (GLM), poi si chiude.
+- Il reviewer non va mai saltato: se il modello titolare manca, fallback esplicito (Qwen3.8), poi si chiude.
 - Profili pi-subagents hand-authored validi (`SubagentProfileFile`).
 - `models.ini` assente: config via auto-discovery + override in `models.json`.
+
+## Inkling-2-Mini (main/default)
+- Probe 2026-12-04 (Lemonade CPU, ctx 65536, reasoning low): ~9,5-10,1 t/s, TTFT 1-9 s.
+- Passati: tool-calling (read/edit/verify), micro-task pytest (4/4, ma 8 turni e nessun report finale), review diff (P0 corretto, REJECT), planning con spec completa (file:line + test, ma 193 s), delega al primo turno (34 s).
+- Limiti noti: thinking non disattivabile (`none` genera comunque reasoning); `max_tokens` bassi possono produrre output vuoto; ~19,8 GB di working set (3,7 GB liberi su 31 GB); contesto 1M nominale non attivo (server a 65k).
+- Rischio model card: loop di reasoning, istruzioni/convenzioni meno affidabili, possibili azioni distruttive senza conferma. Per questo resta **main con thinking low**, non worker; le modifiche distruttive richiedono conferma esplicita.
+- Se il main entra in loop o e' troppo lento: riportare `defaultModel` a Qwen3.8 (backup in `~/.pi/agent/backups/`).
 
 ## Workflow
 - **Modello esterno importante** -> fa il piano -> lo mette in `docs/`
@@ -67,7 +76,7 @@ subagent({ "agent": "oracle", "task": "..." })
 ## Stato attuale
 - Baseline: 268 passed su branch `main`
 - Completati: duplicati/costanti, dead geometry, fix overlap 15min, estrazione `round_up_to_15min`, naming (interne/UI/composizione/helper), onboarding `docs/onboarding/` (README, architettura, convenzioni, glossario, first-task) + link in README
-- Ruoli: oracle/worker Qwen3.8, reviewer Tess-4.1 (richiede checklist chiusa e timeout 60+ min), scout Granite, delegate/researcher/auditor GLM-4.7-Flash
-- Ritirati: MiMo (lento), FrogNano (sperimentale), Tiel-Coder (ridondante vs Qwen)
-- "ia inkling" come config finale futura (non ancora disponibile per Lemonade)
+- Ruoli: oracle/worker/delegate/researcher/auditor Qwen3.8, reviewer Tess-4.1 (richiede checklist chiusa e timeout 60+ min), scout Granite
+- Ritirati: MiMo (lento), FrogNano (sperimentale), Tiel-Coder (ridondante vs Qwen), GLM-4.7-Flash (non assegnato)
+- Inkling-2-Mini promosso a main/default il 2026-12-04 (probe: tool-calling, review, planning e delega tutti passati)
 - Nota: i worker Pi possono fermarsi a un task se il reviewer entra in modalità "interview" senza accesso a git/test; per doc brevi conviene completare manualmente e validare con pytest + grep.
