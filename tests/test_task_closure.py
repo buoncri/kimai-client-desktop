@@ -10,12 +10,45 @@ LEDGER_NO_COMPLETE = """Task 1: base abc
 Task 2: base abc123
 """
 
-def _ledger(tmp_path: Path, content: str) -> Path:
+def _ledger(tmp_path: Path, content: str, report: str | None = None, review: str | None = None) -> Path:
     p = tmp_path / "progress.md"
     p.write_text(content, encoding="utf-8")
-    (tmp_path / "task-1-report.md").write_text("r", encoding="utf-8")
-    (tmp_path / "task-1-review.diff").write_text("d", encoding="utf-8")
+    if report is None:
+        (tmp_path / "task-1-report.md").write_text("r", encoding="utf-8")
+    else:
+        (tmp_path / "task-1-report.md").write_text(report, encoding="utf-8")
+    if review is None:
+        (tmp_path / "task-1-review.diff").write_text("d", encoding="utf-8")
+    else:
+        (tmp_path / "task-1-review.diff").write_text(review, encoding="utf-8")
     return p
+
+
+def test_empty_report_file_reports_file_empty(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    led = _ledger(tmp_path, LEDGER_OK, report="", review="d")
+    problems = check_closure(led, 1, None, False, tmp_path)
+    # Il file report è vuoto, quindi dovrebbe segnalare "file vuoto"
+    assert any("file vuoto" in p for p in problems)
+    # Il file review non è vuoto, quindi non dovrebbe segnalare problema
+    # (potrebbe segnalare mancante review? no, esiste e non è vuoto)
+
+def test_empty_review_file_reports_file_empty(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    led = _ledger(tmp_path, LEDGER_OK, report="r", review="")
+    problems = check_closure(led, 1, None, False, tmp_path)
+    # Il file review è vuoto, quindi dovrebbe segnalare "file vuoto"
+    assert any("file vuoto" in p for p in problems)
+
+def test_full_report_and_review_no_file_empty_issue(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    led = _ledger(tmp_path, LEDGER_OK, report="report contenuto", review="review contenuto")
+    problems = check_closure(led, 1, None, False, tmp_path)
+    # I file sono pieni, quindi non dovrebbero segnalare "file vuoto"
+    assert not any("file vuoto" in p for p in problems)
+    # I file esistono e non sono vuoti, quindi non dovrebbero segnalare mancanti
+    # (le altre verifiche passano perché ledger OK)
+
 
 def test_complete_ledger_returns_no_problems(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)

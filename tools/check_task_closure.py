@@ -42,6 +42,14 @@ def check_closure(
         problems.append(f"file mancante: {base.name}")
     if not rev.exists():
         problems.append(f"file mancante: {rev.name}")
+    
+    # Controlla che i file non siano vuoti
+    if base.exists():
+        if base.stat().st_size == 0:
+            problems.append(f"file vuoto: {base.name}")
+    if rev.exists():
+        if rev.stat().st_size == 0:
+            problems.append(f"file vuoto: {rev.name}")
 
     # 3. Git status pulito
     if require_clean_git:
