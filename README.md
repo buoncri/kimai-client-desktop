@@ -154,6 +154,13 @@ simulazione.
 
 Guida di onboarding per chi entra nel progetto: [`docs/onboarding/README.md`](docs/onboarding/README.md).
 
+## Guida all'uso
+
+Per gli utenti finali, una guida passo-passo: [`docs/guide/uso.md`](docs/guide/uso.md).
+
+Contiene sezioni su connessione, sessioni (avvia/ferma, cronometro,
+arrotondamento 15 min), progetti/clienti e errori comuni.
+
 ## Licenza
 
 Fatene ciò che volete. **Nessuna garanzia di nessun tipo.** Non sono
