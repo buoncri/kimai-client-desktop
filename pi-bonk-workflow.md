@@ -49,6 +49,27 @@ subagent({ "agent": "oracle", "task": "..." })
 - Timeout worker: 30 min troppo basso per refactor multi-file su macchina lenta; usare 60+ min o nessun `max_runtime_ms`
 - Backup prima di ogni modifica
 
+## Chiusura task — checklist obbligatoria
+
+Prima di dichiarare un task fatto, TUTTE le voci:
+
+1. Riga `Task N: complete (commit <sha>, ...)` nel ledger del piano,
+   scritta SUBITO dopo il commit, non in un momento successivo.
+2. Esistono `task-N-report.md` e `task-N-review.diff` nel ledger del piano.
+3. `git status` pulito (untracked dichiarati accettati).
+4. Suite verde (ultimo conteggio noto).
+5. Nessuna modifica fuori scope del task.
+
+## Regole esplicite
+
+- Mai commit/merge/push senza conferma esplicita dell'utente.
+- Mai aggregare in un commit modifiche preesistenti non proprie.
+- Durante fix round o re-review: non fermarsi a metà.
+- Regola di ripristino: al ripartenza leggere ledger + git log/status +
+  suite e riprendere dal primo task senza `Task N: complete`.
+- Verifica chiusura: `python tools/check_task_closure.py --ledger <path> --task N`
+  (exit 0 = ok; exit 1 = elenco mancanze).
+
 ## Lezioni chiave
 - Verifica sempre sul grezzo; non fidarsi della parafrasi del main.
 - Interruttori generativi: qwen -> `--reasoning on/off` + `enable_thinking`; gpt-oss -> `reasoning_effort`.
