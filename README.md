@@ -6,20 +6,13 @@ Client desktop in Python/Tkinter per l'API del server **Kimai** (time tracking -
 
 Questo progetto è nato come **fork / alternativa** al client ufficiale [KEMAI](https://www.kimai.org/en/store/alexandreptj-kemai-desktop-client.html) di Alexandre Petitjean (AlexandrePTJ), disponibile sul marketplace di Kimai.
 
-Le schermate nella cartella `img-ref/` sono screenshot del client KEMAI ufficiale — **non sono opera nostra**. L'autore delle schermate è Alexandre Petitjean; l'origine delle immagini è https://www.kimai.org/en/store/alexandreptj-kemai-desktop-client.html.
-
-I file `.webp` sono gli originali scaricati dal sito di Kimai. I `.png` sono conversioni lossless prodotte con ffmpeg per poterli ispezionare più comodamente; i pixel sono identici.
-
-Questo repository **non contiene asset grafici dell'applicazione**: il nostro client genera la propria icona a runtime con Pillow, senza file binari.
+Le schermate in `img-ref/` sono screenshot del client KEMAI ufficiale (non nostri). Questo repository **non contiene asset grafici dell'applicazione**: il client genera la propria icona a runtime con Pillow.
 
 **License:** (Leggi in fondo).
 
 ## Nota
 
-Questo codice è il **risultato di un test**: ho fatto girare un modello IA locale
-su un PC non molto performante per verificare se una macchina modesta è in
-grado di generare codice funzionante per un'app GUI desktop. Il risultato
-tanto è qui.
+Questo codice è il **risultato di un test**: un modello IA locale su un PC non molto performante, per verificare se una macchina modesta può generare codice funzionante per un'app GUI desktop. Il risultato è qui.
 
 ## Installazione
 
@@ -48,6 +41,22 @@ Le dipendenze runtime sono **tre**: `requests`, `pystray` (Pillow come dipendenz
 
 Al primo avvio appare la finestra **Impostazioni**: inserisci host, nome utente e token API.
 Il pulsante "Salva" persiste la configurazione in `%APPDATA%\KimaiClient\config.json` (scrittura atomica).
+
+## Struttura del repo
+
+- `kemai_client/` — codice sorgente (UI, API, exit handler, i18n)
+- `tests/` — suite pytest (298 test)
+- `tools/` — `probe_api.py`, `verify_fix.py`, `check_task_closure.py`
+- `docs/` — onboarding e guida all'uso
+- `img-ref/` — screenshot di riferimento del client ufficiale
+
+## Test
+
+```bash
+.venv\Scripts\python.exe -m pytest -q
+```
+
+298 test passati.
 
 ## Configurazione
 
