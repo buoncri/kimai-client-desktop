@@ -10,7 +10,7 @@ Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30
 | F0 | main session (pi-superpowers) | Inkling-2-Mini-Cyber-Coder | default dal 2026-12-14 (finetune coding; precedente Inkling-2-Mini base), thinking low, delega al primo turno |
 | F1 | oracle | Qwen3.8-35B | piano con file:line, domande prima del piano |
 | F2 | worker | Qwen3.8-35B | titolare. Prova A (granite-4.2-8b, 2026-12-14) chiusa: patch corretta e più concisa, ma 3-5× più lento (5,6 t/s, decode che degrada) e deraglia su file fuori scope |
-| F3 | reviewer | Inkling-2-Mini-Cyber-Coder | titolare dal 2026-12-14: probe 3 diff = 7/7 difetti, 0 falsi positivi; fallback Tess-4.1-35B (veloce ma superficiale su diff complessi) |
+| F3 | reviewer | Inkling-2-Mini-Cyber-Coder | titolare dal 2026-12-14: probe 3 diff = 7/7 difetti, 0 falsi positivi; fallback Qwen4-Fable (forte su diff complessi, più lento) |
 | Scout | scout | granite-4.2-3b-GGUF-Q4_K_M | dal 2026-12-14 (bench: 22,6 t/s, tool 2,4 s); fallback granite-4.0-h-tiny (tool 1,2 s/call) |
 | Delegate/Researcher/Evidence-auditor | - | Qwen3.8-35B | GLM rimosso dal parco il 2026-12-04 |
 
@@ -21,13 +21,14 @@ Criteri: qualita' batte velocita'; un solo modello alla volta in VRAM (swap 8-30
 | Flint-39.8B | tutti i quant rimossi (Q2/Q3/IQ4), entry recipe_options rimosse |
 | SmolLM3-3B | no tool-calling affidabile (descrive invece di chiamare tool) |
 | Qwen3.5-4B | tool-calling OK ma piu' lento di Granite; rimosso dal disco |
-| FrogNano-4B | rimosso completamente; era reviewer di routine, ora Tess-4.1-35B |
-| MiMo-9B | ritirato (lento, ~5 t/s); sostituito da Tess-4.1-35B |
+| FrogNano-4B | rimosso completamente; era reviewer di routine |
+| MiMo-9B | ritirato (lento, ~5 t/s) |
+| Tess-4.1-35B | ritirato il 2026-12-14: probe reviewer 2,5/7 (si ferma al primo problema), fallback ora Qwen4-Fable |
 | GLM-4.7-Flash | non più assegnato (2026-12-04): più lento e meno affidabile di Qwen; ruoli delegate/researcher/evidence-auditor passati a Qwen3.8 |
 
 ## Config attuale
 - defaultModel = Inkling-2-Mini-Cyber-Coder-Q4_K_M (lemonade), thinking low via `modelThinkingLevels` (dal 2026-12-14; precedente Inkling-2-Mini-GGUF-UD-Q4_K_XL)
-- agentOverrides: worker=Qwen3.8; oracle=Qwen3.8; delegate/researcher/evidence-auditor=Qwen3.8; reviewer=Inkling-2-Mini-Cyber-Coder (fallback Tess); scout=granite-4.2-3b (fallback granite-4.0-h-tiny)
+- agentOverrides: worker=Qwen3.8; oracle=Qwen3.8; delegate/researcher/evidence-auditor=Qwen3.8; reviewer=Inkling-2-Mini-Cyber-Coder (fallback Qwen4-Fable); scout=granite-4.2-3b (fallback granite-4.0-h-tiny)
 - `modelThinkingLevels: { "lemonade/Inkling-2-Mini-GGUF-UD-Q4_K_XL": "low", "lemonade/Inkling-2-Mini-Cyber-Coder-Q4_K_M": "low" }` (il thinking di Inkling non e' disattivabile del tutto)
 - Bench Granite 2026-12-14 (protocollo unico): 4.0-h-tiny 15,7 t/s + tool 1,2 s; 4.2-3b 22,6 t/s + tool 2,4 s; 4.2-8b 9,9 t/s + tool 5,5 s — tutti e 3 tool-calling OK
 - Profili: `locale` e `esterno-oracle` (oracle = modello esterno importante)
@@ -77,7 +78,7 @@ Prima di dichiarare un task fatto, TUTTE le voci:
 - L'oracle tende a delegare se il prompt dice "esegui": chiedergli esplicitamente di leggere/verificare e NON lanciare subagent.
 - Nei micro-refactor il costo del ciclo (~1h30m) sta nell'oracle in thinking alto, non nel worker; sui refactor meccanici l'oracle è opzionale.
 - Ciclo senza oracle (2 rinomine): ~7 min totali (worker 6 min, reviewer 30 s). Risparmio ~12×.
-- Il reviewer non va mai saltato: titolare Inkling-2-Mini-Cyber-Coder, fallback esplicito (Tess-4.1, poi Qwen3.8), poi si chiude.
+- Il reviewer non va mai saltato: titolare Inkling-2-Mini-Cyber-Coder, fallback esplicito (Qwen4-Fable, poi Qwen3.8), poi si chiude.
 - Profili pi-subagents hand-authored validi (`SubagentProfileFile`).
 - `models.ini` assente: config via auto-discovery + override in `models.json`.
 
@@ -104,7 +105,7 @@ Prima di dichiarare un task fatto, TUTTE le voci:
 ## Stato attuale
 - Baseline: 298 passed su branch `main`
 - Completati: duplicati/costanti, dead geometry, fix overlap 15min, estrazione `round_up_to_15min`, naming (interne/UI/composizione/helper), onboarding `docs/onboarding/` (README, architettura, convenzioni, glossario, first-task) + link in README
-- Ruoli: oracle/worker/delegate/researcher/auditor Qwen3.8, reviewer Inkling-2-Mini-Cyber-Coder (fallback Tess-4.1; richiede checklist chiusa e timeout 60+ min), scout granite-4.2-3b (fallback granite-4.0-h-tiny)
+- Ruoli: oracle/worker/delegate/researcher/auditor Qwen3.8, reviewer Inkling-2-Mini-Cyber-Coder (fallback Qwen4-Fable; richiede checklist chiusa e timeout 60+ min), scout granite-4.2-3b (fallback granite-4.0-h-tiny)
 - Ritirati: MiMo (lento), FrogNano (sperimentale), Tiel-Coder (ridondante vs Qwen), GLM-4.7-Flash (non assegnato)
 - Inkling-2-Mini promosso a main/default il 2026-12-04 (probe: tool-calling, review, planning e delega tutti passati)
 - Inkling-2-Mini-Cyber-Coder promosso a main/default + reviewer il 2026-12-14 (probe review 7/7; backup settings.json.bak-*)
