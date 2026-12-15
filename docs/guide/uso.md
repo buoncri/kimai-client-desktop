@@ -179,11 +179,12 @@ l'elenco dei progetti del cliente.
   (`check_active_session()`) e riprende il cronometro da dove era.
 
 ### 4.4 Progetto senza attività
-
 - **Sintomo:** messaggio *"Il progetto selezionato non ha attività"*
   (`err_project_no_activities`).
 - **Causa:** il progetto scelto non ha attività associate.
 - **Azione:** scegliere un progetto con attività disponibili.
+
+### 4.5 [Troubleshooting](troubleshooting.md)
 
 ---
 
