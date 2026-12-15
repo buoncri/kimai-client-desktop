@@ -88,6 +88,10 @@ Prima di dichiarare un task fatto, TUTTE le voci:
 - **`max_tokens` minimi per ruolo**: reviewer ≥ 1500, oracle ≥ 2000, report
   worker ≥ 800 (sotto, i modelli reasoning possono finire con content vuoto
   o troncato).
+- **Linguaggio**: evita l'abuso di terminologia tecnica in inglese; usa un
+  linguaggio semplice e chiaro (in italiano). Le parole inglesi solo quando
+  sono un nome proprio (file, comando, campo) o non hanno un equivalente
+  italiano altrettanto chiaro.
 
 ## Lezioni chiave
 - Verifica sempre sul grezzo; non fidarsi della parafrasi del main.
