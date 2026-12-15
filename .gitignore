@@ -38,3 +38,5 @@ config.json
 
 # Output locali delle run di orchestrazione (mai da tracciare)
 pipeline_output/
+
+docs/bench/
