@@ -70,6 +70,24 @@ Prima di dichiarare un task fatto, TUTTE le voci:
   suite e riprendere dal primo task senza `Task N: complete`.
 - Verifica chiusura: `python tools/check_task_closure.py --ledger <path> --task N`
   (exit 0 = ok; exit 1 = elenco mancanze).
+- **Riga finale obbligatoria**: ogni turno del main termina con
+  `ATTESA CONFERMA: <cosa serve>` oppure `FATTO: <riepilogo>`. Se la sessione
+  è ferma senza una di queste righe è un'anomalia (non un'attesa): il
+  controller legge il tail della sessione e riprende con `pi --continue`.
+- **Posizione artefatti**: `task-N-report.md` e `task-N-review.diff` vanno
+  SEMPRE nella directory del ledger (`.superpowers/sdd/<piano>/`), mai in
+  `docs/superpowers/plans/` (che contiene solo il piano).
+- **Ripresa sessione**: sempre `pi --continue --model lemonade/<modello locale
+  atteso>`; se compare un fallback su un modello esterno, fermarsi senza
+  eseguire modifiche e segnalarlo.
+- **Anti-loop**: lo stesso tool call ripetuto identico 2 volte → cambiare
+  approccio; 3 volte → fermarsi e riportare il blocco.
+- **Quoting shell**: la shell di Pi è Git Bash: non mescolare sintassi
+  PowerShell nei comandi bash; per comandi complessi scrivere uno script su
+  file (`.ps1`/`.sh`) e lanciarlo.
+- **`max_tokens` minimi per ruolo**: reviewer ≥ 1500, oracle ≥ 2000, report
+  worker ≥ 800 (sotto, i modelli reasoning possono finire con content vuoto
+  o troncato).
 
 ## Lezioni chiave
 - Verifica sempre sul grezzo; non fidarsi della parafrasi del main.
